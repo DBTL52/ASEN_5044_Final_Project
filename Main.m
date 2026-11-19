@@ -31,8 +31,8 @@ ydata = readmatrix("Data\ydata.csv");
 
 % Save into structure
 data = struct('Q_true',Qtrue,'R_true',Rtrue,'Time',tvec,'Ydata',ydata,...
-    measLabelsCells{1},ydata(1,:),measLabelsCells{2},ydata(2,:),...
-    measLabelsCells{3},ydata(3,:),measLabelsCells{4},ydata(4,:));
+    'rho',ydata(1,:),'drho',ydata(2,:),...
+    'phi',ydata(3,:),'Station_ID',ydata(4,:));
 
 %% Linearize system
 % Set Givens and Inital Conditions
@@ -62,10 +62,34 @@ RE = 6378;  wE = 2*pi/86400;
 theta_0 = @(I) (I-1) * pi/6;
 X_i = @(t,I) RE*cos(wE*t + theta_0(I));
 Y_i = @(t,I) RE*sin(wE*t + theta_0(I));
+dX_i = @(t,I) -RE*wE*sin(wE*t + theta_0(I));
+dY_i = @(t,I) -RE*wE*cos(wE*t + theta_0(I));
 
 % Measurement Error Vector Elements
-rho_i = @(X_t,X_i,t,I) sqrt( (X_t+X_i(t,I)).^2 + (Y_t+Y_i(t,I)).^2 );
+rho_i = @(X_t,Y_t,t,I) sqrt( (X_t+X_i(t,I)).^2 + (Y_t+Y_i(t,I)).^2 );
 
+% C Matrix (Assume station 1)
+Xdiff = X_0-X_i(0,1);   dXdiff = dX_0 - dX_i(0,1);
+Ydiff = Y_0-Y_i(0,1);   dYdiff = dY_0 - dY_i(0,1);
+C11 = Xdiff/sqrt( Xdiff.^2 + Ydiff.^2 );
+C13 = Ydiff/sqrt( Xdiff.^2 + Ydiff.^2 );
+
+rho = rho_i(X_0,Y_0,0,1);
+C21 = ( (rho.^2)*dXdiff - ( Xdiff*dXdiff + Ydiff*dYdiff )*Xdiff )/rho.^3;
+C23 = ( (rho.^2)*dYdiff - ( Xdiff*dXdiff + Ydiff*dYdiff )*Ydiff )/rho.^3;
+C22 = Xdiff/rho;
+C24 = Ydiff/rho;
+
+C31 = -Ydiff/rho.^2;
+C33 = Xdiff/rho.^2;
+
+C = [C11, 0, C13, 0; C21, C22, C23, C24; C31, 0, C33, 0];
+
+% D Matrix
+D = zeros(3,2);
+
+% Find Linearized DT system
+[F,G,H,M] = linearizeDTMatrices(A,B,C,D,10);
 
 %% End of code
 toc
