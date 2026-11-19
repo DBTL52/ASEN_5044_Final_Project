@@ -25,12 +25,14 @@ addpath("Data")
 %% Process and save data
 measLabelsCells = readcell("Data\measLabels.csv");
 Qtrue = readmatrix("Data\Qtrue.csv");
-Rtrue = readmatrix("Data\Qtrue.csv");
-tvec = readmatrix("Data\Qtrue.csv");
-ydata = readmatrix("Data\Qtrue.csv");
+Rtrue = readmatrix("Data\Rtrue.csv");
+tvec = readmatrix("Data\tvec.csv");
+ydata = readmatrix("Data\ydata.csv");
 
 % Save into structure
-data = 
+data = struct('Q_true',Qtrue,'R_true',Rtrue,'Time',tvec,'Ydata',ydata,...
+    measLabelsCells{1},ydata(1,:),measLabelsCells{2},ydata(2,:),...
+    measLabelsCells{3},ydata(3,:),measLabelsCells{4},ydata(4,:));
 
 %% Linearize system
 % Set Givens and Inital Conditions
