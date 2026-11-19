@@ -5,12 +5,14 @@ function [F,G,H,M,Omega] = linearizeDTMatrices(A,B,C,D,Gamma,Delta_t)
 %   A,B - A and B Matrices associated with the CT model dx = Ax + Bu
 %   C,D - C and D Matrices associated with the measurement CT model 
 %       y = Cx + Du
+%   Gamma - Process noise to state matrix
 %   Delta_t - The time step for every k
 %-----------------------outputs--------------------------------------------
 %   F,G - F and G Matrices associated with the DT model 
 %       x(k+1) = Fx(k) + Gu(k)
 %   H,M - H and M Matrices associated with the measurement DT model 
 %       y(k) = Cx(k) + Du(k)
+%   Omega - Process noise to covariance matrix
 
 % Set easy matrices
 H = C;  M = D;
