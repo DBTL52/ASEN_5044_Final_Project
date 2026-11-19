@@ -40,7 +40,7 @@ r_0 = 6678;  mu = 398600;
 X_0 = r_0;
 Y_0 = 0;
 dX_0 = 0;
-dY_0 = r_0 * sqrt(mu/r_0);
+dY_0 = r_0 * sqrt(mu/r_0^3);
 
 % Make A Matrix
 A21 = -( mu*(Y_0.^2 - 2*X_0.^2) ) / ( X_0.^2 + Y_0.^2 ).^(5/2);
@@ -63,10 +63,10 @@ theta_0 = @(I) (I-1) * pi/6;
 X_i = @(t,I) RE*cos(wE*t + theta_0(I));
 Y_i = @(t,I) RE*sin(wE*t + theta_0(I));
 dX_i = @(t,I) -RE*wE*sin(wE*t + theta_0(I));
-dY_i = @(t,I) -RE*wE*cos(wE*t + theta_0(I));
+dY_i = @(t,I) RE*wE*cos(wE*t + theta_0(I));
 
 % Measurement Error Vector Elements
-rho_i = @(X_t,Y_t,t,I) sqrt( (X_t+X_i(t,I)).^2 + (Y_t+Y_i(t,I)).^2 );
+rho_i = @(X_t,Y_t,t,I) sqrt( (X_t-X_i(t,I)).^2 + (Y_t-Y_i(t,I)).^2 );
 
 % C Matrix (Assume station 1)
 Xdiff = X_0-X_i(0,1);   dXdiff = dX_0 - dX_i(0,1);
