@@ -1,4 +1,4 @@
-function [F,G,H,M] = linearizeDTMatrices(A,B,C,D,Delta_t)
+function [F,G,H,M,Omega] = linearizeDTMatrices(A,B,C,D,Gamma,Delta_t)
 %linearizeDTMatrices is a function that takes in the CT model matrices and
 %   outputs the DT Matrices.
 %-----------------------inputs---------------------------------------------
@@ -15,14 +15,13 @@ function [F,G,H,M] = linearizeDTMatrices(A,B,C,D,Delta_t)
 % Set easy matrices
 H = C;  M = D;
 
-% Assuming ZOH, Make Ahat matrix with delta t
-Ahat = [A,B; zeros(size(B,2),size(B,1)),zeros(size(B,2),size(B,2))];
+% Find F
+F = eye(size(A)) + Delta_t .* A;
 
-% Calculate Matrix Exponental
-eAt = expm(Delta_t.*Ahat);
+% Find G
+G = Delta_t .* B;
 
-% Get G and check F
-G = eAt(end-size(B,1):end, 1:size(B,2));
-F = eAt(1:size(A,1), 1:size(A,2));
+% Find Omega
+Omega = Delta_t .* Gamma;
 
 end

@@ -89,7 +89,7 @@ C = [C11, 0, C13, 0; C21, C22, C23, C24; C31, 0, C33, 0];
 D = zeros(3,2);
 
 % Find Linearized DT system
-[F,G,H,M] = linearizeDTMatrices(A,B,C,D,10);
+[F,G,H,M,Omega] = linearizeDTMatrices(A,B,C,D,Gamma,10);
 
 %% End of code
 toc
