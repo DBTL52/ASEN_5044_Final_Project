@@ -46,7 +46,7 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 [A,B,C,D,Gamma] = CTMatrices(X_0,Y_0,dX_0,dY_0,0,1);
 
 % Find Linearized DT system
-[F,G,H,M,Omega] = linearizeDTMatrices(A,B,C,D,Gamma,10);
+[F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
 
 %% End of code
 toc
