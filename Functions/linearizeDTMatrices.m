@@ -6,6 +6,7 @@ function [F,G,H,M,Omega] = ...
 %   X,Y - X and Y position of the spacecraft
 %   dX,dY - X and Y velocity of the spacecraft
 %   Time - time in seconds
+%   Delta_t - time per time step
 %   StationIDvec - The vector of Station ID numbers in order to appear on
 %       the H matrix.
 %-----------------------outputs--------------------------------------------
