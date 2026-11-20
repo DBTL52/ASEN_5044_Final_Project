@@ -1,18 +1,22 @@
-function [F,G,H,M,Omega] = linearizeDTMatrices(A,B,C,D,Gamma,Delta_t)
+function [F,G,H,M,Omega] = ...
+    linearizeDTMatrices(X,Y,dX,dY,time,Delta_t,StationIDvec)
 %linearizeDTMatrices is a function that takes in the CT model matrices and
 %   outputs the DT Matrices.
 %-----------------------inputs---------------------------------------------
-%   A,B - A and B Matrices associated with the CT model dx = Ax + Bu
-%   C,D - C and D Matrices associated with the measurement CT model 
-%       y = Cx + Du
-%   Gamma - Process noise to state matrix
-%   Delta_t - The time step for every k
+%   X,Y - X and Y position of the spacecraft
+%   dX,dY - X and Y velocity of the spacecraft
+%   Time - time in seconds
+%   StationIDvec - The vector of Station ID numbers in order to appear on
+%       the H matrix.
 %-----------------------outputs--------------------------------------------
 %   F,G - F and G Matrices associated with the DT model 
 %       x(k+1) = Fx(k) + Gu(k)
 %   H,M - H and M Matrices associated with the measurement DT model 
 %       y(k) = Cx(k) + Du(k)
 %   Omega - Process noise to covariance matrix
+
+% Calculate the CT Matrices
+[A,B,C,D,Gamma] = CTMatrices(X,Y,dX,dY,time,StationIDvec);
 
 % Set easy matrices
 H = C;  M = D;
