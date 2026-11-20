@@ -14,7 +14,7 @@ x(4);
 -mu*x(3)/((x(1)^2)+x(3)^2)^1.5 + u(2)];
 
 % Define initial total state and with perturbation
-xnom0 = [X_0,dX_0,Y_0,dY_0];
+xnom0 = [X,dX,Y,dY];
 x0 = xnom0' + dx(:, 1);
 
 % Define wrapper function for use in ODE45
