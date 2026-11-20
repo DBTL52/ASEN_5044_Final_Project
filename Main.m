@@ -1,4 +1,4 @@
-%% Decker Lazzeri 5044 Project Main
+%% 5044 Final Project Main
 % This is the main code for the ASEN 5044 Final Project
 
 %% Initialize
@@ -47,6 +47,9 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 
 % Find Linearized DT system
 [F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
+
+% Simulate Dynamics (Q1c)
+[x,xnl,dx,dxnl] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
 
 %% End of code
 toc
