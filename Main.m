@@ -62,7 +62,10 @@ x_norm = [X_0;Y_0;dX_0;dY_0];
 
 Delta_t = 10;
 
-[x_p,sigma,P_p_vec,K_vec] = LKF_fun(x_norm,yk,Delta_t,Ptrue,Qtrue,Rtrue);
+% Guessed P_0
+P_0 = diag([800^2,1,800^2,1]);
+
+[x_p,sigma,P_p_vec,K_vec] = LKF_fun(x_norm,yk,Delta_t,P_0,Q,R);
 
 %% End of code
 toc
