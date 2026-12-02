@@ -51,5 +51,21 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 % Simulate Dynamics (Q1c)
 [x,xnl,dx,dxnl] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
 
+%% Linearized KF
+% Set Givens and Inital Conditions
+r_0 = 6678;  mu = 398600;
+X_0 = r_0;
+Y_0 = 0;
+dX_0 = 0;
+dY_0 = r_0 * sqrt(mu/r_0^3);
+x_norm = [X_0;Y_0;dX_0;dY_0];
+
+Delta_t = 10;
+
+% Guessed P_0
+P_0 = diag([800^2,1,800^2,1]);
+
+[x_p,sigma,P_p_vec,K_vec] = LKF_fun(x_norm,yk,Delta_t,P_0,Q,R);
+
 %% End of code
 toc
