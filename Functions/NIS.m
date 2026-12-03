@@ -1,16 +1,68 @@
-function [bounds,ebar3,ebar6] = NIS(MCStruct,P0,a,Q,R,type)
+function [bounds,ebar3,ebar6] = NIS(MCStruct,x_norm,P_0,a,Q,R,type)
 %NIS Summary of this function goes here
 %   Detailed explanation goes here
 
 %% Deteriming which Filter
 if matches(type,"LKF")
-    KF = @LKF;
+    KF = @LKF_fun;
 elseif matches(type, "EKF")
-    KF = @EKF;
+    KF = @EKF_fun;
 else
     error("Must supply type name")
 end
 
+%% Testing Values
+N = numel(fieldnames(MCStruct));
+t_vec = cell2mat(MCStruct.it1.time);
+dt = t_vec(2)-t_vec(1);
+kTot = numel(t_vec)-1;
+
+%% NIS Filter Estimate
+% Pre-allocation
+epsMat = nan(N,kTot);             % NIS value per run, per step
+mMat   = nan(N,kTot);             % measurement dimension per run, per step
+% Collect Data from each simulation
+for i = 1:N
+    sim = MCStruct.("it"+i);
+    obs = sim.meas;
+    nT  = numel(obs);
+    Y   = nan(3,nT);
+    for k = 1:nT
+        if ~isempty(obs{k})
+            Y(:,k) = obs{k}(:,1);    % first visible station only
+        end
+    end
+    %Inputting into KF
+    [~,~,~,~,~,e_y,S_k] = KF(x_norm,Y,dt,P_0,Q,R);
+
+    %Finding epsilons
+    for j = 1:numel(e_y)
+        e = e_y{j};
+        S = S_k{j};
+        if isempty(e) || any(isnan(e))
+            continue              % no valid measurement at this step
+        end
+        epsMat(i,j) = e' * (S \ e);   % e' * inv(S) * e
+        mMat(i,j)   = numel(e);
+    end
+end
+
+%% Averaging Runs
+all3 = all(mMat == 3,1);
+all6 = all(mMat == 6,1);
+ebar3 = mean(epsMat,1);
+ebar6 = mean(epsMat,1);
+%Clearing invalid points
+ebar3(~all3) = NaN;
+ebar6(~all6) = NaN;
+
+%Chi-square bounds
+bounds = zeros(2,2);
+for r = 1:2
+    m = 3*r;
+    bounds(r,:) = [chi2inv(a/2,   N*m),chi2inv(1-a/2, N*m)] / N;
+end
 
 end
 
+ 

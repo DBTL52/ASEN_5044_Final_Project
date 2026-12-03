@@ -14,6 +14,9 @@ figPop = true;
 % Save figures Boolean
 figSave = false;
 
+%Rerun MonteCarlo
+runMC = 1;
+
 % Plot Font Size
 fSize = 16;
 lWidth = 2;
@@ -62,24 +65,53 @@ x_norm = [X_0;Y_0;dX_0;dY_0];
 
 Delta_t = 10;
 
+%% Build yk and visk from the real data
+tgrid = tvec(:)';
+nT    = numel(tgrid);
+nStat = numel(visMeasure(0,x_norm'));          % number of ground stations
+
+yk   = cell(nT,1);
+visk = cell(nT,1);
+for k = 1:nT
+    visk{k} = false(1,nStat);
+    if isempty(ydata(k))
+        yk{k} = [];
+    else
+        [ids,order] = sort(ydata(k}(4,:));   % ascending station ID
+        yk{k} = ydata{k}(1:3,order);         % [rho; drho; phi]
+        visk{k}(ids) = true;
+    end
+end
+
 % Guessed P_0
 P_0 = diag([800^2,1,800^2,1]);
 
-[x_p,sigma,P_p_vec,K_vec,time] = LKF_fun(x_norm,yk,Delta_t,P_0,Q,R);
+ [x_p,sigma,P_p_vec,K_vec,time] = LKF_fun(x_norm,yk,Delta_t,P_0,Q,R);
 
 % NEES and NIS Checks
 % - Generating MonteCarlo
+if runMC == 1
 maxt = time(end);
 N = 100; %Number of MonteCarlo iterations
 for i = 1:N
+    disp("MC Iteration " + i)
     x0 = chol(P_0,'lower')*randn([4,1]);
     x0_nom = [r_0;0;0;sqrt(mu/r_0)];
-    [t,X,meas,vis] = MonteCarloSim(x0+x0_nom,maxt,Delta_t,Qtrue,Rtrue);
+    [t,X,meas,vis] = MonteCarloSim(x0+x0_nom,maxt,Delta_t,Qtrue,Rtrue,mu);
     %Saving Data in a Structure
     MCStruct.("it"+i).time = t;
     MCStruct.("it"+i).X = X;
-    MCStruct.("it"+i).meas 
+    MCStruct.("it"+i).meas = meas;
+    MCStruct.("it"+i).vis=vis;
 end
+save("MCStruct.mat",'MCStruct')
+end
+
+% - NEES Calculation
+
+
+% - NIS Calculation
+
 
 %% End of code
 toc
