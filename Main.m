@@ -49,7 +49,8 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 [F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
 
 % Simulate Dynamics (Q1c)
-[x,xnl,dx,dxnl] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
+[xla,xnl,dxla,dxnl,yla,ynl] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
+
 
 %% End of code
 toc

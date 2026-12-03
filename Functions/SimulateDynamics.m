@@ -1,8 +1,9 @@
-function [x,xnl,dx,dxnl] = SimulateDynamics(X,Y,dX,dY)
+function [x,xnl,dx,dxnl,yla,ynl] = SimulateDynamics(X,Y,dX,dY)
 % setup simulation
 t = 0:10:14000; % Time vector (s)
 mu = 398600;
 dx = zeros(4, length(t)); % preallocate perturbation state vector
+dy = zeros(3, length(t), 12); % preallocate perturbation data vector
 dx(:, 1) = [0,0.075,0,-0.021]; % initalize perturbation (match provided 
 % solution to compare)
 u = zeros(2, length(t));
@@ -30,13 +31,34 @@ xnl = xnl'; % Take transpose so that dimensions mat
 for i = 2:length(t)
     [F,G,H,M,Omega] = linearizeDTMatrices(xnom(1,i-1), xnom(3,i-1), ...
                                    xnom(2,i-1), xnom(4,i-1), t(i), 10, 1);
-    dx(:, i) = F*dx(:, i - 1) + G*u(:, i);
+    dx(:, i) = F*dx(:, i-1) + G*u(:, i-1);
+    %dy(:, i) = H*dx(:,i) + M*u(:,i);
 end
 
 % Compute total states over time
 x = xnom + dx;
+%y = ynom + dy;
 % Compute pert
 dxnl = xnl - xnom;
+
+% Compute simulated measurement data
+VisStatIDNL = NaN(12, length(t)); % nonlinear data sat visibility
+VisStatIDLA = NaN(12, length(t)); % linear approx data sat visibility
+rhoNL = NaN(12, length(t)); rhoDotNL = NaN(12, length(t));
+rhoLA = NaN(12, length(t)); rhoDotLA = NaN(12, length(t));
+phiNL = NaN(12, length(t)); phiLA = NaN(12, length(t));
+
+for i = 1:length(t)
+    [stationIDvec,rhoVec,rhoDotVec, phiVec] = statIDFun2(xnl(:,i),t(i));
+    VisStatIDNL(:,i) = stationIDvec; rhoNL(:,i) = rhoVec;
+    rhoDotNL(:,i) = rhoDotVec; phiNL(:,i) = phiVec;
+    [stationIDvec,rhoVec,rhoDotVec, phiVec] = statIDFun2(x(:,i),t(i));
+    VisStatIDLA(:,i) = stationIDvec; rhoLA(:,i) = rhoVec;
+    rhoDotLA(:,i) = rhoDotVec; phiLA(:,i) = phiVec;
+end
+clear stationIDvec rhoVec rhoDotVec phiVec
+ynl = cat(3,rhoNL,rhoDotNL,phiNL);
+yla = cat(3,rhoLA,rhoDotLA,phiLA);
 
 % plot
 state_labels = {'X (km)','Xdot(km/s)', 'Y (km)','Ydot(km/s)'};
@@ -54,6 +76,34 @@ for k = 1:4
     addDataTips(p,t,xnl(k,:),idx)
 end
 sgtitle('States vs Time, NonLinear Dynamics Simulation')
+
+% Full Nonlinear Model Data Simulation
+figure;
+subplot(4, 1, 1); hold on;
+for i = 1:12
+    plot(t, ynl(i,:,1), '*');
+end
+grid on; xlim([t(1), t(end)]);
+xlabel('Time (sec)'); ylabel(Data_labels{1}); hold off;
+subplot(4, 1, 2); hold on;
+for i = 1:12
+    plot(t, ynl(i,:,2), 'o');
+end
+grid on; xlim([t(1), t(end)]);
+xlabel('Time (sec)'); ylabel(Data_labels{2}); hold off;
+subplot(4, 1, 3); hold on;
+for i = 1:12
+    plot(t, ynl(i,:,3), 'square');
+end
+grid on; xlim([t(1), t(end)]);
+xlabel('Time (sec)'); ylabel(Data_labels{3}); hold off;
+subplot(4, 1, 4); hold on;
+for i = 1:12
+    plot(t, VisStatIDNL(i,:), '^');
+end
+grid on; xlim([t(1), t(end)]);
+xlabel('Time (sec)'); ylabel(Data_labels{4}); hold off;
+sgtitle('Full NonLinear Model Data Simulation (Measurements)')
 
 % States vs Time, Linearized Approximate Dynamics
 figure;
@@ -79,5 +129,32 @@ for k = 1:4
 end
 sgtitle('Linear Approx. Perturbations vs Time')
 
+% Approximate Linearized Model Data Simulation
+figure;
+subplot(4, 1, 1); hold on;
+for i = 1:12
+    plot(t, yla(i,:,1), '*');
+end
+grid on; xlim([t(1), t(end)]);
+xlabel('Time (sec)'); ylabel(Data_labels{1}); hold off;
+subplot(4, 1, 2); hold on;
+for i = 1:12
+    plot(t, yla(i,:,2), 'o');
+end
+grid on; xlim([t(1), t(end)]);
+xlabel('Time (sec)'); ylabel(Data_labels{2}); hold off;
+subplot(4, 1, 3); hold on;
+for i = 1:12
+    plot(t, yla(i,:,3), 'square');
+end
+grid on; xlim([t(1), t(end)]);
+xlabel('Time (sec)'); ylabel(Data_labels{3}); hold off;
+subplot(4, 1, 4); hold on;
+for i = 1:12
+    plot(t, VisStatIDLA(i,:), '^');
+end
+grid on; xlim([t(1), t(end)]);
+xlabel('Time (sec)'); ylabel(Data_labels{4}); hold off;
+sgtitle('Approximate Linearized Model Data Simulation (Measurements)')
 
 end
