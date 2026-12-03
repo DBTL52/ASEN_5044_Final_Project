@@ -1,9 +1,10 @@
-function [x_p,sigma,P_p_vec,K_vec] = LKF_fun(x_norm,yk,Delta_t,P_0,Q,R)
+function [x_p,sigma,P_p_vec,K_vec,time] = ...
+    LKF_fun(x_norm,yk,Delta_t,P_0,Q,R)
 %LKF_fun is a linearized kalman filter used for 5044 Final Project.
 %-----------------------inputs---------------------------------------------
 %   x_norm - (4,1) - nominal state following [x;dx;y;dy] where (x,y) are
 %       the positions and (dx,dy) are their respective velocities.
-%   yk - double Array - k time measurements of the spacecraft.
+%   yk - (m,k) - k time m measurements of the spacecraft.
 %   Delta_t - double - time difference for every k
 %   P_0 - (4,4) - inital covariance matrix
 %   Q - (2,2) - The Q matrix
@@ -13,12 +14,16 @@ function [x_p,sigma,P_p_vec,K_vec] = LKF_fun(x_norm,yk,Delta_t,P_0,Q,R)
 %   sigma - (4,n) - 1 Sigma standard deviation of each position
 %   P_p_vec - (16,n) - the covariance matrix in vectorized form
 %   K_vec - (16,n) - The K matrix in vectorized form
+%   time - (1,k) - time vector
 
     % Get positions
     X_norm = x_norm(1);
     Y_norm = x_norm(2);
     dX_norm = x_norm(3);
     dY_norm = x_norm(4);
+
+    % Make time vector
+    time = (0:(length(yk,2))) .* Delta_t;
 
     % Get time zero matrices
     statIDvec = statIDFun(X_norm,Y_norm,0);
