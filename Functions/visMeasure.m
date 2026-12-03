@@ -40,8 +40,8 @@ for i = 1:size(X,1)
     for j = stationIDvec
         visBool(j)=1;
         %Satellite Speeds
-        dxsi = -we*statPos(2,j,i);
-        dysi =  we*statPos(1,j,i);
+        dxsi = -wE*statPos(2,j,i);
+        dysi =  wE*statPos(1,j,i);
         %Necessary Measurements
         phi = atan2((y-statPos(2,j,i)),(x-statPos(1,j,i)));
         R = sqrt((x-statPos(1,j,i)).^2 + (y-statPos(2,j,i)).^2);

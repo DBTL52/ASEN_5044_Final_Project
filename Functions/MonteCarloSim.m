@@ -28,16 +28,16 @@ u = Sq*randn([2,1]);
 X0 = x0;
 
 %Pre-allocating cells prior to integration
-tsim = cell(length(tspan), 1);     %preallocate cell arrays
-xsim = cell(length(tspan), 1);
-meassim = cell(length(tspan), 1);
-vissim = cell(length(tspan), 1);
+tsim = cell(length(t_span), 1);     %preallocate cell arrays
+xsim = cell(length(t_span), 1);
+meassim = cell(length(t_span), 1);
+vissim = cell(length(t_span), 1);
 %set initial values
 tsim{1} = 0;
 xsim{1} = X0;
 
 %Getting initial Visibility Measurements 
-[visBool,elRdR] = visMeasure(0,IC');
+[visBool,elRdR] = visMeasure(0,X0');
 stats = sum(visBool);
 vissim{1}=logical(visBool);
 
@@ -45,7 +45,7 @@ vissim{1}=logical(visBool);
 if stats == 0
     y = [];
 else
-    y = elRdR(:,visBool);
+    y = elRdR(:,logical(visBool));
         for j = 1:stats
             v = Sr*randn([3,1]);
             y(:,j) = y(:,j) + v;
@@ -68,7 +68,7 @@ for i = 2:length(t_span)
     if stats == 0
         y = [];
     else
-        y = elRdR(:,visBool);
+        y = elRdR(:,logical(visBool));
             for j = 1:stats
                 v = Sr*randn([3,1]);
                 y(:,j) = y(:,j) + v;

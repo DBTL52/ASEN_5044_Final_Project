@@ -16,6 +16,7 @@ if isempty(u)
 end
 
 %Finding rates of change for each satellite
+dX = zeros(size(X));
 for i = 1:numel(X)/4
     %Indexing Variable for our satellite
     j = 4*i-3;
@@ -30,7 +31,7 @@ for i = 1:numel(X)/4
     yOrb = -mu/(sqrt(x^2 + y^2))^3;
     ddy = y*yOrb+u(ceil(j/2)+1);
     %Allocating into rate of Change Vector
-    dX(j:j+3) = [dx;ddx;dy;ddy];
+    dX(j:j+3) = [dx,ddx,dy,ddy]';
 end
 
 
