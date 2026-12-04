@@ -49,7 +49,7 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 [F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
 
 % Simulate Dynamics (Q1c)
-[xla,xnl,dxla,dxnl,yla,ynl] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
+[xla,xnl,dxla,dxnl,xnom,yla,ynl,StatIDLA] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
 
 
 %% Linearized KF
@@ -64,14 +64,54 @@ x_norm = [X_0;Y_0;dX_0;dY_0];
 Delta_t = 10;
 
 % Guessed P_0
-P_0 = diag([800^2,1,800^2,1]);
+P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
 
 % Get yk
 yk = threeD2Cell(yla);
 
 % LKF
-% [x_p,sigma,P_p_vec,K_vec,time] = ...
-%     LKF_fun(x_norm,yk,Delta_t,P_0,Qtrue,Rtrue);
+close all
+perturb_x0 = [0;0.075;0;-0.021];
+[dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     LKF_fun(xnom,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+% Plot the stuff
+x_p = xnom(:,2:end) + dx_p;
+figure(name = "State")
+tiledlayout(4,1)
+nexttile
+plot(time(2:end),x_p(1,:))
+title("$X$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(2,:))
+title("$\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(3,:))
+title("$Y$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(4,:))
+title("$\dot{Y}$",Interpreter="latex")
+
+figure(name="Residuals")
+tiledlayout(4,1)
+nexttile
+plot(time(2:end),dx_p(1,:))
+title("$\delta X$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),dx_p(2,:))
+title("$\delta\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),dx_p(3,:))
+title("$\delta Y$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),dx_p(4,:))
+title("$\delta\dot{Y}$",Interpreter="latex")
 
 % NEES and NIS Checks
 

@@ -1,9 +1,10 @@
-function [x_p,sigma,P_p_vec,K_vec,time] = ...
-    LKF_fun(x_norm,yk,Delta_t,P_0,Q,R)
+function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+    LKF_fun(xnom,delta_x,yk,Delta_t,P_0,Q,R,StatIDLA)
 %LKF_fun is a linearized kalman filter used for 5044 Final Project.
 %-----------------------inputs---------------------------------------------
 %   x_norm - (4,1) - nominal state following [x;dx;y;dy] where (x,y) are
 %       the positions and (dx,dy) are their respective velocities.
+%   delta_x - (4,1) - perturbation from nominal state vector
 %   yk - (m,k) - k time m measurements of the spacecraft.
 %   Delta_t - double - time difference for every k
 %   P_0 - (4,4) - inital covariance matrix
@@ -13,79 +14,91 @@ function [x_p,sigma,P_p_vec,K_vec,time] = ...
 %   x_p - (4,n) - esimated positions of the spaceraft
 %   sigma - (4,n) - 1 Sigma standard deviation of each position
 %   P_p_vec - (16,n) - the covariance matrix in vectorized form
-%   K_vec - (16,n) - The K matrix in vectorized form
+%   K_cell - {k} - Cell array of the K matrix for each step k
+%   S_cell - {k} - Cell array of the S matrix for each step k
+%   e_cell - {k} - Cell array of the e vector for each step k
 %   time - (1,k) - time vector
 
-    % Get positions
-    X_norm = x_norm(1);
-    Y_norm = x_norm(2);
-    dX_norm = x_norm(3);
-    dY_norm = x_norm(4);
+    % Get nominal Measurement
+    [~,rhoVec,rhoDotVec, phiVec] = statIDFun(xnom(:,1),0);
+    y_norm = [rhoVec(~isnan(rhoVec));rhoDotVec(~isnan(rhoDotVec));...
+        phiVec(~isnan(phiVec))];
 
     % Make time vector
-    time = (0:(size(yk,1))) .* Delta_t;
+    time = (0:(size(yk,1)-1)) .* Delta_t;
 
     % Get time zero matrices
-    statIDvec = statIDFun(X_norm,Y_norm,0);
     [Fk,~,~,~,Omega] = ...
-    linearizeDTMatrices(X_norm,Y_norm,dX_norm,dY_norm,0,Delta_t,statIDvec);
+    linearizeDTMatrices(xnom(1,1),xnom(3,1),xnom(2,1),xnom(4,1),...
+    0,Delta_t,StatIDLA(~isnan(StatIDLA(:,1)),1));
     [~,~,Hkp1,~,~] = ...
-    linearizeDTMatrices(X_norm,Y_norm,dX_norm,dY_norm,Delta_t,Delta_t,statIDvec);
+    linearizeDTMatrices(xnom(1,2),xnom(3,2),xnom(2,2),xnom(4,2),...
+    Delta_t,Delta_t,StatIDLA(~isnan(StatIDLA(:,2)),2));
 
-    % First itteration of KF Prediction
-    x_m_1 = Fk*x_norm;
+    % First iteration of KF Prediction
+    dx_m_1 = Fk*delta_x;
     P_m_1 = Fk*P_0*transpose(Fk) + Omega * Q * transpose(Omega);
     K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+R);
     
     % First iteration of KF Correction
-    x_p_1 = x_m_1 + K_1*(yk{2}-Hkp1*x_m_1);
-    P_p_1 = (eye(size(x_norm,1))-K_1*Hkp1)*P_m_1;
+    dx_p_1 = dx_m_1 + K_1*((yk{1}-y_norm)-Hkp1*dx_m_1);
+    P_p_1 = (eye(size(delta_x,1))-K_1*Hkp1)*P_m_1;
     
     % Preallocations
     kTot = size(time,2)-1;
-    x_p = nan(size(x_norm,1),kTot);
-    sigma = nan(size(x_norm,1),kTot);
+    dx_p = nan(size(delta_x,1),kTot);
+    sigma = nan(size(delta_x,1),kTot);
     P_p_vec = nan(size(P_m_1(:),1),kTot);
-    K_vec = nan(size(K_1(:),1),kTot);
+    K_cell = cell(kTot,1);
+    S_cell = cell(kTot,1);
+    e_cell = cell(kTot,1);
     
     % Add in first iteration
-    x_p(:,1) = x_p_1;
+    dx_p(:,1) = dx_p_1;
     sigma(:,1) = sqrt(diag(P_p_1));
     P_p_vec(:,1) = P_m_1(:);
-    K_vec(:,1) = K_1(:);
+    K_cell{1} = K_1;
+    S_cell{1} = Hkp1*P_m_1*transpose(Hkp1)+R;
+    e_cell{1} = yk{1} - y_norm + Hkp1*dx_m_1;
     
     % Filter
     for k = 2:kTot
-        % Get positions
-        X = x_p_1(1);
-        Y = x_p_1(2);
-        dX = x_p_1(3);
-        dY = x_p_1(4);
-
         % Get current time
         t = time(k);
+        
+        ids = StatIDLA(~isnan(StatIDLA(:,k)),k);
+        [~,rho,rhoD,phi] = statIDFun(xnom(:,k),time(k));
+        y_norm = reshape([rho(ids)';rhoD(ids)';phi(ids)'],[],1);
 
-        % Get time zero matrices
-        statIDvec = statIDFun(X,Y,t);
-        [Fk,~,~,~,Omega] = ...
-        linearizeDTMatrices(X,Y,dX,dY,t,Delta_t,statIDvec);
-        statIDvec = statIDFun(X,Y,t+Delta_t);
-        [~,~,Hkp1,~,~] = ...
-        linearizeDTMatrices(X,Y,dX,dY,t+Delta_t,Delta_t,statIDvec);
+        % Get current diplacement measurement
+        delta_y = yk{k}-y_norm;
+
+        % Get time matrices
+        [Fk,~,~,~,Omega] = linearizeDTMatrices(xnom(1,k-1),xnom(3,k-1),...
+            xnom(2,k-1),xnom(4,k-1),time(k-1),Delta_t,1);
+        [~,~,Hkp1,~,~] = linearizeDTMatrices(xnom(1,k),xnom(3,k),...
+            xnom(2,k),xnom(4,k),t,Delta_t,ids);
 
         % KF Prediction
-        x_m_1 = Fk*x_p_1;
+        dx_m_1 = Fk*dx_p_1;
         P_m_1 = Fk*P_p_1*transpose(Fk) + Omega * Q * transpose(Omega);
-        K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+R);
+
+        % Reformat R to fit Y
+        Rf = kron(eye(numel(ids)),R);
+
+        % Calc K
+        K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+Rf);
         
         % KF Correction
-        x_p_1 = x_m_1 + K_1*(yk{k}-Hkp1*x_m_1);
-        P_p_1 = (eye(size(x_norm,1))-K_1*Hkp1)*P_m_1;
+        dx_p_1 = dx_m_1 + K_1*(delta_y-Hkp1*dx_m_1);
+        P_p_1 = (eye(size(xnom,1))-K_1*Hkp1)*P_m_1;
     
         % Data Save
-        x_p(:,k) = x_p_1;
+        dx_p(:,k) = dx_p_1;
         sigma(:,k) = sqrt(diag(P_p_1));
         P_p_vec(:,k) = P_m_1(:);
-        K_vec(:,k) = K_1(:);
+        K_cell{k} = K_1;
+        S_cell{k} = Hkp1*P_m_1*transpose(Hkp1)+Rf;
+        e_cell{k} = yk{k} - y_norm + Hkp1*dx_m_1;
     end
 end
