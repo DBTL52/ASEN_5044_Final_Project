@@ -49,7 +49,7 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 [F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
 
 % Simulate Dynamics (Q1c)
-[xla,xnl,dxla,dxnl,yla,ynl,StatIDLA] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
+[xla,xnl,dxla,dxnl,xnom,yla,ynl,StatIDLA] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
 
 
 %% Linearized KF
@@ -64,7 +64,7 @@ x_norm = [X_0;Y_0;dX_0;dY_0];
 Delta_t = 10;
 
 % Guessed P_0
-P_0 = diag([800^2,1,800^2,1]);
+P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
 
 % Get yk
 yk = threeD2Cell(yla);
@@ -73,10 +73,10 @@ yk = threeD2Cell(yla);
 close all
 perturb_x0 = [0;0.075;0;-0.021];
 [dx_p,sigma,P_p_vec,K_vec,time] = ...
-     LKF_fun(x_norm,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+     LKF_fun(xnom,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
 
 % Plot the stuff
-x_p = x_norm + dx_p;
+x_p = xnom(:,2:end) + dx_p;
 tiledlayout(4,1)
 nexttile
 plot(time(2:end),x_p(1,:))

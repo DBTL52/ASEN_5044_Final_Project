@@ -1,4 +1,4 @@
-function [x,xnl,dx,dxnl,yla,ynl,VisStatIDLA] = SimulateDynamics(X,Y,dX,dY)
+function [x,xnl,dx,dxnl,xnom,yla,ynl,VisStatIDLA] = SimulateDynamics(X,Y,dX,dY)
 % setup simulation
 t = 0:10:14000; % Time vector (s)
 mu = 398600;
