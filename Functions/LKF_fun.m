@@ -23,7 +23,7 @@ function [x_p,sigma,P_p_vec,K_vec,time] = ...
     dY_norm = x_norm(4);
 
     % Make time vector
-    time = (0:(length(yk,2))) .* Delta_t;
+    time = (0:(size(yk,1))) .* Delta_t;
 
     % Get time zero matrices
     statIDvec = statIDFun(X_norm,Y_norm,0);
@@ -35,14 +35,14 @@ function [x_p,sigma,P_p_vec,K_vec,time] = ...
     % First itteration of KF Prediction
     x_m_1 = Fk*x_norm;
     P_m_1 = Fk*P_0*transpose(Fk) + Omega * Q * transpose(Omega);
-    K_1 = P_m_1 * transpose(Hkp1)*inv(H*P_m_1*transpose(Hkp1)+R);
+    K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+R);
     
     % First iteration of KF Correction
-    x_p_1 = x_m_1 + K_1*(yk(:,2)-Hkp1*x_m_1);
+    x_p_1 = x_m_1 + K_1*(yk{2}-Hkp1*x_m_1);
     P_p_1 = (eye(size(x_norm,1))-K_1*Hkp1)*P_m_1;
     
     % Preallocations
-    kTot = size(yk,2)-1;
+    kTot = size(time,2)-1;
     x_p = nan(size(x_norm,1),kTot);
     sigma = nan(size(x_norm,1),kTot);
     P_p_vec = nan(size(P_m_1(:),1),kTot);
@@ -64,10 +64,12 @@ function [x_p,sigma,P_p_vec,K_vec,time] = ...
 
         % Get current time
         t = time(k);
+
         % Get time zero matrices
         statIDvec = statIDFun(X,Y,t);
         [Fk,~,~,~,Omega] = ...
         linearizeDTMatrices(X,Y,dX,dY,t,Delta_t,statIDvec);
+        statIDvec = statIDFun(X,Y,t+Delta_t);
         [~,~,Hkp1,~,~] = ...
         linearizeDTMatrices(X,Y,dX,dY,t+Delta_t,Delta_t,statIDvec);
 
@@ -77,7 +79,7 @@ function [x_p,sigma,P_p_vec,K_vec,time] = ...
         K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+R);
         
         % KF Correction
-        x_p_1 = x_m_1 + K_1*(yk(:,k+1)-Hkp1*x_m_1);
+        x_p_1 = x_m_1 + K_1*(yk{k}-Hkp1*x_m_1);
         P_p_1 = (eye(size(x_norm,1))-K_1*Hkp1)*P_m_1;
     
         % Data Save
