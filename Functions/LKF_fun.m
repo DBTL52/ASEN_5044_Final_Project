@@ -100,9 +100,6 @@ function [dx_p,sigma,P_p_vec,K_vec,time] = ...
         dx_p(:,k) = dx_p_1;
         sigma(:,k) = sqrt(diag(P_p_1));
         P_p_vec(:,k) = P_m_1(:);
-        if k == 21
-            disp("HELP")
-        end
         K_vec{k} = K_1(:);
     end
 end

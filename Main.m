@@ -72,8 +72,27 @@ yk = threeD2Cell(yla);
 % LKF
 close all
 perturb_x0 = [0;0.075;0;-0.021];
-[x_p,sigma,P_p_vec,K_vec,time] = ...
+[dx_p,sigma,P_p_vec,K_vec,time] = ...
      LKF_fun(x_norm,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+% Plot the stuff
+x_p = x_norm + dx_p;
+tiledlayout(4,1)
+nexttile
+plot(time(2:end),x_p(1,:))
+title("$X$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(2,:))
+title("$\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(3,:))
+title("$Y$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(4,:))
+title("$\dot{Y}$",Interpreter="latex")
 
 % NEES and NIS Checks
 
