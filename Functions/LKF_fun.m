@@ -1,4 +1,4 @@
-function [dx_p,sigma,P_p_vec,K_vec,time] = ...
+function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
     LKF_fun(xnom,delta_x,yk,Delta_t,P_0,Q,R,StatIDLA)
 %LKF_fun is a linearized kalman filter used for 5044 Final Project.
 %-----------------------inputs---------------------------------------------
@@ -14,7 +14,9 @@ function [dx_p,sigma,P_p_vec,K_vec,time] = ...
 %   x_p - (4,n) - esimated positions of the spaceraft
 %   sigma - (4,n) - 1 Sigma standard deviation of each position
 %   P_p_vec - (16,n) - the covariance matrix in vectorized form
-%   K_vec - (16,n) - The K matrix in vectorized form
+%   K_cell - {k} - Cell array of the K matrix for each step k
+%   S_cell - {k} - Cell array of the S matrix for each step k
+%   e_cell - {k} - Cell array of the e vector for each step k
 %   time - (1,k) - time vector
 
     % Get nominal Measurement
@@ -27,11 +29,11 @@ function [dx_p,sigma,P_p_vec,K_vec,time] = ...
 
     % Get time zero matrices
     [Fk,~,~,~,Omega] = ...
-    linearizeDTMatrices(xnom(1,1),xnom(3,1),xnom(2,1),xnom(4,1),0,Delta_t,...
-    StatIDLA(~isnan(StatIDLA(:,1)),1));
+    linearizeDTMatrices(xnom(1,1),xnom(3,1),xnom(2,1),xnom(4,1),...
+    0,Delta_t,StatIDLA(~isnan(StatIDLA(:,1)),1));
     [~,~,Hkp1,~,~] = ...
-    linearizeDTMatrices(xnom(1,2),xnom(3,2),xnom(2,2),xnom(4,2),Delta_t,Delta_t,...
-    StatIDLA(~isnan(StatIDLA(:,2)),2));
+    linearizeDTMatrices(xnom(1,2),xnom(3,2),xnom(2,2),xnom(4,2),...
+    Delta_t,Delta_t,StatIDLA(~isnan(StatIDLA(:,2)),2));
 
     % First iteration of KF Prediction
     dx_m_1 = Fk*delta_x;
@@ -47,13 +49,17 @@ function [dx_p,sigma,P_p_vec,K_vec,time] = ...
     dx_p = nan(size(delta_x,1),kTot);
     sigma = nan(size(delta_x,1),kTot);
     P_p_vec = nan(size(P_m_1(:),1),kTot);
-    K_vec = cell(kTot,1);
+    K_cell = cell(kTot,1);
+    S_cell = cell(kTot,1);
+    e_cell = cell(kTot,1);
     
     % Add in first iteration
     dx_p(:,1) = dx_p_1;
     sigma(:,1) = sqrt(diag(P_p_1));
     P_p_vec(:,1) = P_m_1(:);
-    K_vec{1} = K_1(:);
+    K_cell{1} = K_1;
+    S_cell{1} = Hkp1*P_m_1*transpose(Hkp1)+R;
+    e_cell{1} = yk{1} - y_norm + Hkp1*dx_m_1;
     
     % Filter
     for k = 2:kTot
@@ -68,10 +74,10 @@ function [dx_p,sigma,P_p_vec,K_vec,time] = ...
         delta_y = yk{k}-y_norm;
 
         % Get time matrices
-        [Fk,~,~,~,Omega] = ...
-        linearizeDTMatrices(xnom(1,k-1),xnom(3,k-1),xnom(2,k-1),xnom(4,k-1),time(k-1),Delta_t,1);
-        [~,~,Hkp1,~,~] = ...
-        linearizeDTMatrices(xnom(1,k),xnom(3,k),xnom(2,k),xnom(4,k),t,Delta_t,ids);
+        [Fk,~,~,~,Omega] = linearizeDTMatrices(xnom(1,k-1),xnom(3,k-1),...
+            xnom(2,k-1),xnom(4,k-1),time(k-1),Delta_t,1);
+        [~,~,Hkp1,~,~] = linearizeDTMatrices(xnom(1,k),xnom(3,k),...
+            xnom(2,k),xnom(4,k),t,Delta_t,ids);
 
         % KF Prediction
         dx_m_1 = Fk*dx_p_1;
@@ -81,10 +87,6 @@ function [dx_p,sigma,P_p_vec,K_vec,time] = ...
         Rf = kron(eye(numel(ids)),R);
 
         % Calc K
-        if k == 21
-            disp("Help")
-        end
-        
         K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+Rf);
         
         % KF Correction
@@ -95,6 +97,8 @@ function [dx_p,sigma,P_p_vec,K_vec,time] = ...
         dx_p(:,k) = dx_p_1;
         sigma(:,k) = sqrt(diag(P_p_1));
         P_p_vec(:,k) = P_m_1(:);
-        K_vec{k} = K_1(:);
+        K_cell{k} = K_1;
+        S_cell{k} = Hkp1*P_m_1*transpose(Hkp1)+Rf;
+        e_cell{k} = yk{k} - y_norm + Hkp1*dx_m_1;
     end
 end

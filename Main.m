@@ -72,11 +72,12 @@ yk = threeD2Cell(yla);
 % LKF
 close all
 perturb_x0 = [0;0.075;0;-0.021];
-[dx_p,sigma,P_p_vec,K_vec,time] = ...
+[dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
      LKF_fun(xnom,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
 
 % Plot the stuff
 x_p = xnom(:,2:end) + dx_p;
+figure(name = "State")
 tiledlayout(4,1)
 nexttile
 plot(time(2:end),x_p(1,:))
@@ -93,6 +94,24 @@ title("$Y$",Interpreter="latex")
 nexttile
 plot(time(2:end),x_p(4,:))
 title("$\dot{Y}$",Interpreter="latex")
+
+figure(name="Residuals")
+tiledlayout(4,1)
+nexttile
+plot(time(2:end),dx_p(1,:))
+title("$\delta X$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),dx_p(2,:))
+title("$\delta\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),dx_p(3,:))
+title("$\delta Y$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),dx_p(4,:))
+title("$\delta\dot{Y}$",Interpreter="latex")
 
 % NEES and NIS Checks
 
