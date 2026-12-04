@@ -70,8 +70,10 @@ P_0 = diag([800^2,1,800^2,1]);
 yk = threeD2Cell(yla);
 
 % LKF
-% [x_p,sigma,P_p_vec,K_vec,time] = ...
-%     LKF_fun(x_norm,yk,Delta_t,P_0,Qtrue,Rtrue);
+close all
+perturb_x0 = [0;0.075;0;-0.021];
+[x_p,sigma,P_p_vec,K_vec,time] = ...
+     LKF_fun(x_norm,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue);
 
 % NEES and NIS Checks
 

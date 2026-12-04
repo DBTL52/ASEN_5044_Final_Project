@@ -1,9 +1,10 @@
 function [x_p,sigma,P_p_vec,K_vec,time] = ...
-    LKF_fun(x_norm,yk,Delta_t,P_0,Q,R)
+    LKF_fun(x_norm,delta_x,yk,Delta_t,P_0,Q,R)
 %LKF_fun is a linearized kalman filter used for 5044 Final Project.
 %-----------------------inputs---------------------------------------------
 %   x_norm - (4,1) - nominal state following [x;dx;y;dy] where (x,y) are
 %       the positions and (dx,dy) are their respective velocities.
+%   delta_x - (4,1) - perturbation from nominal state vector
 %   yk - (m,k) - k time m measurements of the spacecraft.
 %   Delta_t - double - time difference for every k
 %   P_0 - (4,4) - inital covariance matrix
@@ -26,13 +27,16 @@ function [x_p,sigma,P_p_vec,K_vec,time] = ...
     time = (0:(size(yk,1))) .* Delta_t;
 
     % Get time zero matrices
-    statIDvec = statIDFun(X_norm,Y_norm,0);
+    statIDvec = statIDFun(x_norm,0);
     [Fk,~,~,~,Omega] = ...
-    linearizeDTMatrices(X_norm,Y_norm,dX_norm,dY_norm,0,Delta_t,statIDvec);
+    linearizeDTMatrices(X_norm,Y_norm,dX_norm,dY_norm,0,Delta_t,...
+    statIDvec(~isnan(statIDvec)));
+    statIDvec = statIDFun(x_norm,Delta_t);
     [~,~,Hkp1,~,~] = ...
-    linearizeDTMatrices(X_norm,Y_norm,dX_norm,dY_norm,Delta_t,Delta_t,statIDvec);
+    linearizeDTMatrices(X_norm,Y_norm,dX_norm,dY_norm,Delta_t,Delta_t,...
+    statIDvec(~isnan(statIDvec)));
 
-    % First itteration of KF Prediction
+    % First iteration of KF Prediction
     x_m_1 = Fk*x_norm;
     P_m_1 = Fk*P_0*transpose(Fk) + Omega * Q * transpose(Omega);
     K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+R);
