@@ -44,7 +44,7 @@ VisStatIDNL = NaN(12, length(t)); % nonlinear data sat visibility
 rhoNL = NaN(12, length(t)); rhoDotNL = NaN(12, length(t));
 phiNL = NaN(12, length(t));
 for i = 1:length(t)
-    [stationIDvec,rhoVec,rhoDotVec, phiVec] = statIDFun2(xnl(:,i),t(i));
+    [stationIDvec,rhoVec,rhoDotVec, phiVec] = statIDFun(xnl(:,i),t(i));
     VisStatIDNL(:,i) = stationIDvec; rhoNL(:,i) = rhoVec;
     rhoDotNL(:,i) = rhoDotVec; phiNL(:,i) = phiVec;
 end
@@ -58,7 +58,7 @@ dy = nan(12, length(t), 3); % preallocate perturbation data array
 ynom = nan(12, length(t), 3); % preallocate nominal measurement array
 
 for i = 1:length(t)
-    [VisStatIDLA(:,i), rhoN, rhoDotN, phiN] = statIDFun2(xnom(:,i), t(i));
+    [VisStatIDLA(:,i), rhoN, rhoDotN, phiN] = statIDFun(xnom(:,i), t(i));
     for j = 1:12
         if VisStatIDLA(j,i)==j
             ynom(j,i,:) = [rhoN(j);rhoDotN(j);phiN(j)];

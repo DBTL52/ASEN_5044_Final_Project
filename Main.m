@@ -66,7 +66,12 @@ Delta_t = 10;
 % Guessed P_0
 P_0 = diag([800^2,1,800^2,1]);
 
-%[x_p,sigma,P_p_vec,K_vec,time] = LKF_fun(x_norm,yk,Delta_t,P_0,Q,R);
+% Get yk
+yk = threeD2Cell(yla);
+
+% LKF
+% [x_p,sigma,P_p_vec,K_vec,time] = ...
+%     LKF_fun(x_norm,yk,Delta_t,P_0,Qtrue,Rtrue);
 
 % NEES and NIS Checks
 
