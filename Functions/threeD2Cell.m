@@ -15,7 +15,7 @@ function cellArray = threeD2Cell(threeDArray)
 cellArray = cell(size(threeDArray,2),1);
 for idx = 1:size(threeDArray,2)
     % This k time measurement
-    tempMatrix = threeDArray(:,idx,:);
+    tempMatrix = squeeze(threeDArray(:,idx,:))';
 
     % Vecotirize
     tempMatrix = tempMatrix(:); 

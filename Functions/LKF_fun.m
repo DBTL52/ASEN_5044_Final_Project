@@ -59,32 +59,33 @@ function [dx_p,sigma,P_p_vec,K_vec,time] = ...
     for k = 2:kTot
         % Get current time
         t = time(k);
+        
+        ids = StatIDLA(~isnan(StatIDLA(:,k)),k);
+        [~,rho,rhoD,phi] = statIDFun(xnom(:,k),time(k));
+        y_norm = reshape([rho(ids)';rhoD(ids)';phi(ids)'],[],1);
 
         % Get current diplacement measurement
-        A = ones(length(yk{k+1}) / 3,1);
-        B = kron(A,y_norm);
-        delta_y = yk{k+1}-B;
+        delta_y = yk{k}-y_norm;
 
         % Get time matrices
         [Fk,~,~,~,Omega] = ...
-        linearizeDTMatrices(xnom(1,k),xnom(3,k),xnom(2,k),xnom(4,k),t,Delta_t,...
-        StatIDLA(~isnan(StatIDLA(:,k)),k));
+        linearizeDTMatrices(xnom(1,k-1),xnom(3,k-1),xnom(2,k-1),xnom(4,k-1),time(k-1),Delta_t,1);
         [~,~,Hkp1,~,~] = ...
-        linearizeDTMatrices(xnom(1,k+1),xnom(3,k+1),xnom(2,k+1),xnom(4,k+1),t+Delta_t,Delta_t,...
-        StatIDLA(~isnan(StatIDLA(:,k+1)),k+1));
+        linearizeDTMatrices(xnom(1,k),xnom(3,k),xnom(2,k),xnom(4,k),t,Delta_t,ids);
 
         % KF Prediction
         dx_m_1 = Fk*dx_p_1;
         P_m_1 = Fk*P_p_1*transpose(Fk) + Omega * Q * transpose(Omega);
 
         % Reformat R to fit Y
-        R_full = [];
-        for i = 1:length(delta_y) / 3
-            R_full = blkdiag(R_full, R);
-        end
+        Rf = kron(eye(numel(ids)),R);
 
         % Calc K
-        K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+R_full);
+        if k == 21
+            disp("Help")
+        end
+        
+        K_1 = P_m_1 * transpose(Hkp1)*inv(Hkp1*P_m_1*transpose(Hkp1)+Rf);
         
         % KF Correction
         dx_p_1 = dx_m_1 + K_1*(delta_y-Hkp1*dx_m_1);
