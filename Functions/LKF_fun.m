@@ -2,7 +2,7 @@ function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
     LKF_fun(xnom,delta_x,yk,Delta_t,P_0,Q,R,StatIDLA)
 %LKF_fun is a linearized kalman filter used for 5044 Final Project.
 %-----------------------inputs---------------------------------------------
-%   x_norm - (4,1) - nominal state following [x;dx;y;dy] where (x,y) are
+%   xnom - (4,k) - nominal state following [x;dx;y;dy] where (x,y) are
 %       the positions and (dx,dy) are their respective velocities.
 %   delta_x - (4,1) - perturbation from nominal state vector
 %   yk - (m,k) - k time m measurements of the spacecraft.
