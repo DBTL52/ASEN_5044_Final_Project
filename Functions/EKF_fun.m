@@ -42,23 +42,25 @@ function [x_p,sigma,P_p_vec,K_vec,time] = ...
     % loop)
     for k = 1:length(time)-1
         % step 3: Time update/prediction step for time k+1
-        [~, xnom] = ode45(xdotwrap, time(k), xk, options);
-        xkp1_minus = xnom;
+        [~, xout] = ode45(xdotwrap, [time(k) time(k+1)], xk, options);
+        xkp1_minus = xout(end,:)';
         [F,~,~,~,Omega] = linearizeDTMatrices(xk(1), xk(3), ...
                                    xk(2), xk(4), time(k), Delta_t, 1);
         Pkp1_minus = F*Pk*F' + Omega*Q*Omega';
         
         % step 4: Measurement update/correction step for time k+1
-        ykp_minus = xdotwrap(time(k), xkp1_minus);
-        Hkp1 = 
+        [stationIDvec,rhoVec,rhoDotVec, phiVec] = statIDFun2(xk,time(k));
+        ykp_minus = [rhoVec; rhoDotVec, phiVec]; % equivalent to h
+        [~,~,Hkp1,~,~] = linearizeDTMatrices(xkp1_minus(1), xkp1_minus(3), ...
+                           xkp1_minus(2), xkp1_minus(4), time(k), Delta_t, 1);
         innov_kp1 = yk(k) - ykp_minus;
         Kkp1 = Pkp1_minus*Hkp1'*inv(Hkp1*Pkp1_minus*Hkp1'+R);
         xkp1_plus = xkp1_minus+Kkp1*innov_kp1;
-        Pkp1_plus = (eye(size(Pk))-Kkp1*Hkp1)*Pkp1_minus;
+        Pkp1_plus = (eye(size(Pk,1))-Kkp1*Hkp1)*Pkp1_minus;
 
         %%store results and cycle for next iteration
-        mk = mkp1_plus';
-        mk_filt_hist(:,k) = mkp1_plus;
+        xk = xkp1_plus';
+        xk_filt_hist(:,k) = mkp1_plus;
         Pk = Pkp1_plus;
         Pk_filt_hist(:,:,k)=Pkp1_plus;
     end
