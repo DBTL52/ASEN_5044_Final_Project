@@ -49,7 +49,7 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 [F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
 
 % Simulate Dynamics (Q1c)
-[xla,xnl,dxla,dxnl,yla,ynl] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
+[xla,xnl,dxla,dxnl,yla,ynl,StatIDLA] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
 
 
 %% Linearized KF
@@ -73,7 +73,7 @@ yk = threeD2Cell(yla);
 close all
 perturb_x0 = [0;0.075;0;-0.021];
 [x_p,sigma,P_p_vec,K_vec,time] = ...
-     LKF_fun(x_norm,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue);
+     LKF_fun(x_norm,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
 
 % NEES and NIS Checks
 
