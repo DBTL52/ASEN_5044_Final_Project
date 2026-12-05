@@ -36,8 +36,8 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
     % step 2: set k=0
     xk = x0;
     Pk = P0;
-    % sigma(:,1) = sqrt(diag(P_0));
-    % K_cell{1} = []; S_cell{1} = []; e_cell{1} = [];
+    sigma(:,1) = sqrt(diag(P_0));
+    K_cell{1} = []; S_cell{1} = []; e_cell{1} = [];
 
     % set up dynamic functions
     xdot = @(x, u) [x(2);
@@ -49,12 +49,12 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
 
     % step 5: recursion to step 3 for each time step (represented by for
     % loop)
-    for k = 1:length(time)-1
+    for k = 2:length(time)
         % Get satellite visibiliy
         ids = StatIDs(~isnan(StatIDs(:,k)),k);
 
         % step 3: Time update/prediction step for time k+1
-        [~, xout] = ode45(xdotwrap, [time(k) time(k+1)], xk, options);
+        [~, xout] = ode45(xdotwrap, [time(k-1) time(k)], xk, options);
         xkp1_minus = xout(end,:)';
         [F,~,~,~,Omega] = linearizeDTMatrices(xk(1), xk(3), ...
                                    xk(2), xk(4), time(k), Delta_t, ids);
@@ -69,13 +69,16 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
             e_cell{k} = [];
         else
             % step 4: Measurement update/correction step for time k+1
-            [~,rhoVec,rhoDotVec, phiVec] = statIDFun(xk,time(k));
-            ykp_minus = rmmissing([rhoVec; rhoDotVec; phiVec]); % equivalent to h
+            [~,rhoVec,rhoDotVec, phiVec] = statIDFun(xkp1_minus,time(k));
+            ytemp = [rhoVec(ids)'; rhoDotVec(ids)'; phiVec(ids)'];
+            ykp_minus = ytemp(:); % equivalent to h
             [~,~,Hkp1,~,~] = linearizeDTMatrices(xkp1_minus(1), xkp1_minus(3), ...
-                               xkp1_minus(2), xkp1_minus(4), time(k), Delta_t, ids);
-            % disp(yk{k})
-            % disp(ykp_minus)
+                               xkp1_minus(2), xkp1_minus(4), time(k-1), Delta_t, ids);
+            %disp("actual="+yk{k})
+            %disp("predicted"+ykp_minus)
+            assert(numel(ykp_minus) == numel(yk{k}), "size mismatch at k=%d", k)
             innov_kp1 = yk{k} - ykp_minus;
+            innov_kp1(3:3:end) = wrapToPi(innov_kp1(3:3:end)); % mitigate angle wrap
             
             % Reformat R to fit Y
             Rf = kron(eye(numel(ids)),R);
@@ -88,7 +91,7 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
             K_cell{k} = Kkp1;
             S_cell{k} = Hkp1*Pkp1_minus*transpose(Hkp1)+Rf;
             e_cell{k} = innov_kp1;
-            disp(k)
+            %disp(k)
         end
 
 
