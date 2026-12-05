@@ -10,6 +10,8 @@ function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
 %   P_0 - (4,4) - inital covariance matrix
 %   Q - (2,2) - The Q matrix
 %   R - (3,3) - The R Matrix
+%   StatIDLA - (12,k) - Visible station ids from measurement data. This is
+%       nan if staion is not visible and their ID when visible.
 %-----------------------outputs--------------------------------------------
 %   x_p - (4,n) - esimated positions of the spaceraft
 %   sigma - (4,n) - 1 Sigma standard deviation of each position
@@ -89,6 +91,8 @@ function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
             S_cell{k} = Hkp1*P_m_1*transpose(Hkp1)+Rf;
             e_cell{k} = yk{k} - y_norm - Hkp1*dx_m_1;
         end
+
+
 
         % Mega Data Save
         dx_p(:,k) = dx_p_1;
