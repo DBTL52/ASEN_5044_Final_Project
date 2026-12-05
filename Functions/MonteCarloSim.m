@@ -14,9 +14,6 @@ function [tsim, xsim, meassim, vissim] = MonteCarloSim(x0,tMax,dt,Q,R,mu)
 %   meassim - cell array - measurment data of sims
 %   vissim - cell array visibility of sims
 
-%Fixing rand seed
-rng(100)
-
 %Creating discrete time vector
 t_span = 0:dt:tMax;
 
