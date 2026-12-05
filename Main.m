@@ -155,9 +155,52 @@ title(tiles,"LKF Residuals Using Given Data")
 figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
-% NEES and NIS Checks
+%% - NIS -
+% Run sim
+dx0 = [0;0.075;0;-0.021];
+[~,~,~,~,xnom,~,~,StatIDLA] = ...
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
+
+% Guessed P_0
+P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
+
+load("MCStruct.mat")
+a = 0.05;
+type = "LKF";
+perturb_x0 = [0;0.075;0;-0.021];
+[bounds,ebar3,ebar6] = NIS(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type,StatIDLA);
+
+% Plot
+figure(name = "NIS")
+plot(ebar3,'o')
+hold on
+plot(ebar6,'x')
+hold off
+
 
 %% Extended KF
+% Process data for LKF
+StatIDLA = nan(12,length(ydata)-1);
+yk = cell(length(ydata)-1,1);
+for idx = 2:length(ydata)
+    if isempty(ydata{idx})
+        % Save empty data
+        StatIDLA(:,idx-1) = nan(12,1);
+        yk{idx-1} = [];
+    else
+        % Get station id and sort
+        [satID,ord] = sort(ydata{idx}(end,:));
+        % Save station data
+        StatIDLA(satID,idx-1) = transpose(satID);
+        % Get data
+        data = ydata{idx}(1:3,ord);
+        % Vectorize and save
+        yk{idx-1} = data(:);
+    end
+end
+% Pad the data
+yk = [{[]}; yk];
+StatIDLA = [nan(12,1), StatIDLA];
 
 % EKF
 [x_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
@@ -165,24 +208,30 @@ saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
 % Plot the stuff
 figure(name = "State_EKF")
-tiledlayout(4,1)
+tiles = tiledlayout(4,1);
 nexttile
-plot(time(2:end),x_p(1,:))
+plot(time,x_p(1,:))
 title("$X$",Interpreter="latex")
-
+    
 nexttile
-plot(time(2:end),x_p(2,:))
+plot(time,x_p(2,:))
 title("$\dot{X}$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),x_p(3,:))
+plot(time,x_p(3,:))
 title("$Y$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),x_p(4,:))
+plot(time,x_p(4,:))
 title("$\dot{Y}$",Interpreter="latex")
 
-% NEES and NIS Checks
+xlabel("Time [s]")
+title(tiles,"EKF Using Given Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
 
 %% End of code
 toc

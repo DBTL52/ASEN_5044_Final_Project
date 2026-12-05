@@ -21,17 +21,31 @@ kTot = numel(t_vec)-1;
 % Pre-allocation
 epsMat = nan(N,kTot);             % NIS value per run, per step
 mMat   = nan(N,kTot);             % measurement dimension per run, per step
+statNums = 1:12;                  % Station numbers 
 % Collect Data from each simulation
 for i = 1:N
     sim = MCStruct.("it"+i);
     obs = sim.meas;
     nT  = numel(obs);
-    yk = cell(nT,1);  StatIDMC = nan(12,nT);
-    for k = 2:nT                      % skip k=0 like Main
-        if ~isempty(obs{k})
-            ids = find(sim.vis{k});   % ascending station IDs
-            StatIDMC(ids,k) = ids;
-            yk{k} = obs{k}(:);        % stack all visible stations
+    % Process data for LKF
+    StatIDLA = nan(12,nT);
+    yk = cell(nT,1);
+    for idx = 1:nT
+        if isempty(obs{idx})
+            % Save empty data
+            StatIDLA(:,idx-1) = nan(12,1);
+            yk{idx-1} = [];
+        else
+            % Get station id and sort
+            satID = statNums(sim.vis{idx});
+            % Save station data
+            StatIDLA(satID,idx) = transpose(satID);
+            % Save data as a column vector
+            if ~iscolumn(obs{idx})
+                yk{idx} = transpose(obs{idx});
+            else
+                yk{idx} = obs{idx};
+            end
         end
     end
     %Inputting into KF
@@ -50,19 +64,18 @@ for i = 1:N
 end
 
 %% Averaging Runs
-all3 = all(mMat == 3,1);
-all6 = all(mMat == 6,1);
-ebar3 = mean(epsMat,1);
-ebar6 = mean(epsMat,1);
-%Clearing invalid points
-ebar3(~all3) = NaN;
-ebar6(~all6) = NaN;
+clear3 = epsMat;
+clear3(mMat ~= 3) = nan;
+clear6 = epsMat;
+clear6(mMat ~= 6) = nan;
+ebar3 = mean(clear3,1,'omitnan');
+ebar6 = mean(clear6,1,'omitnan');
 
 %Chi-square bounds
 bounds = zeros(2,2);
 for r = 1:2
     m = 3*r;
-    bounds(r,:) = [chi2inv(a/2,   N*m),chi2inv(1-a/2, N*m)] / N;
+    bounds(r,:) = [chi2inv(a/2,   N*m),chi2inv(1-a/2, N*m)] ./ N;
 end
 
 end
