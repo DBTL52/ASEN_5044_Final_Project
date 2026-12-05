@@ -167,20 +167,27 @@ saveas(gcf, pwd + "\Figures\" + figName + ".png")
 figure(name = "State_EKF")
 tiledlayout(4,1)
 nexttile
-plot(time(2:end),x_p(1,:))
+plot(time,x_p(1,:))
 title("$X$",Interpreter="latex")
-
+    
 nexttile
-plot(time(2:end),x_p(2,:))
+plot(time,x_p(2,:))
 title("$\dot{X}$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),x_p(3,:))
+plot(time,x_p(3,:))
 title("$Y$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),x_p(4,:))
+plot(time,x_p(4,:))
 title("$\dot{Y}$",Interpreter="latex")
+
+xlabel("Time [s]")
+title(tiles,"EKF Using Given Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
 % NEES and NIS Checks
 
