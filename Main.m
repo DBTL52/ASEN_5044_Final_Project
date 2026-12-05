@@ -23,16 +23,8 @@ addpath("Functions")
 addpath("Data")
 
 %% Process and save data
-measLabelsCells = readcell("Data\measLabels.csv");
-Qtrue = readmatrix("Data\Qtrue.csv");
-Rtrue = readmatrix("Data\Rtrue.csv");
-tvec = readmatrix("Data\tvec.csv");
-ydata = readmatrix("Data\ydata.csv");
-
-% Save into structure
-data = struct('Q_true',Qtrue,'R_true',Rtrue,'Time',tvec,'Ydata',ydata,...
-    'rho',ydata(1,:),'drho',ydata(2,:),...
-    'phi',ydata(3,:),'Station_ID',ydata(4,:));
+whos -file Data\orbitdeterm_finalproj_KFdata.mat
+load Data\orbitdeterm_finalproj_KFdata.mat
 
 %% Linearize system
 % Set Givens and Inital Conditions
@@ -49,9 +41,7 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 [F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
 
 % Simulate Dynamics (Q1c)
-dx0 = [0,0.075,0,-0.021]; % match provided for easier verification
-[xla,xnl,dxla,dxnl,xnom,yla,ynl,StatIDLA] = SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
-
+[xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
 
 %% Linearized KF
 % Set Givens and Inital Conditions
@@ -60,59 +50,100 @@ X_0 = r_0;
 Y_0 = 0;
 dX_0 = 0;
 dY_0 = r_0 * sqrt(mu/r_0^3);
-x_norm = [X_0;Y_0;dX_0;dY_0];
-
 Delta_t = 10;
+
+% Run Test of inital LKF
+LKFSimulatedTestPlots(X_0,Y_0,dX_0,dY_0,Delta_t,Qtrue,Rtrue)
+
+% Process data for LKF
+StatIDLA = nan(12,length(ydata)-1);
+yk = cell(length(ydata)-1,1);
+for idx = 2:length(ydata)
+    if isempty(ydata{idx})
+        % Save empty data
+        StatIDLA(:,idx-1) = nan(12,1);
+        yk{idx-1} = [];
+    else
+        % Get station id and sort
+        [satID,ord] = sort(ydata{idx}(end,:));
+        % Save station data
+        StatIDLA(satID,idx-1) = transpose(satID);
+        % Get data
+        data = ydata{idx}(1:3,ord);
+        % Vectorize and save
+        yk{idx-1} = data(:);
+    end
+end
+% Pad the data
+yk = [{[]}; yk];
+StatIDLA = [nan(12,1), StatIDLA];
 
 % Guessed P_0
 P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
 
-% Get yk
-yk = threeD2Cell(yla);
-
-% LKF
-close all
-perturb_x0 = [0;0.075;0;-0.021];
+% Call LKF
 [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
-     LKF_fun(xnom,perturb_x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+     LKF_fun(xnom,[0;0;0;0],yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
 
-% Plot the stuff
-x_p = xnom(:,2:end) + dx_p;
+% Plot the LKF using Simulated Data
+x_p = xnom + dx_p;
 figure(name = "State")
-tiledlayout(4,1)
+tiles = tiledlayout(4,1);
 nexttile
-plot(time(2:end),x_p(1,:))
+plot(time,x_p(1,:),DisplayName="LKF")
+hold on
+plot(time,xnom(1,:),'--',DisplayName="NonLinear Sim")
+hold off
+legend()
 title("$X$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),x_p(2,:))
+plot(time,x_p(2,:))
+hold on
+plot(time,xnom(2,:),'--',DisplayName="NonLinear Sim")
+hold off
+legend()
 title("$\dot{X}$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),x_p(3,:))
+plot(time,x_p(3,:))
+hold on
+plot(time,xnom(3,:),'--',DisplayName="NonLinear Sim")
+hold off
+legend()
 title("$Y$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),x_p(4,:))
+plot(time,x_p(4,:))
+hold on
+plot(time,xnom(4,:),'--',DisplayName="NonLinear Sim")
+hold off
+legend()
 title("$\dot{Y}$",Interpreter="latex")
 
+xlabel("Time [s]")
+title(tiles,"LKF Using Given Data")
+
 figure(name="Residuals")
-tiledlayout(4,1)
+tiles = tiledlayout(4,1);
 nexttile
-plot(time(2:end),dx_p(1,:))
+plot(time,dx_p(1,:))
 title("$\delta X$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),dx_p(2,:))
+plot(time,dx_p(2,:))
 title("$\delta\dot{X}$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),dx_p(3,:))
+plot(time,dx_p(3,:))
 title("$\delta Y$",Interpreter="latex")
 
 nexttile
-plot(time(2:end),dx_p(4,:))
+plot(time,dx_p(4,:))
 title("$\delta\dot{Y}$",Interpreter="latex")
+
+xlabel("Time [s]")
+title(tiles,"LKF Residuals Using Given Data")
 
 % NEES and NIS Checks
 

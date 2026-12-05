@@ -7,7 +7,7 @@ function [visBool,elRdR] = visMeasure(t,X)
 %-----------------------outputs--------------------------------------------
 %   visBool - boolean - 1s and 0s associated with visible satellites at a
 %   given timestep
-%   elRdR - double(3,12,N) - elevation, range and range rate data
+%   elRdR - double(3,12,N) -  range, range rate data, phi
 
 %Constants
 wE = 2*pi/86400; %Earth rotation rate
@@ -35,9 +35,9 @@ for i = 1:size(X,1)
     statPos(:,:,i) = [Xi';Yi';Zi'];
 
     %Determining Visible Satellites
-    stationIDvec = statIDFun(x,y,t(i));
+    stationIDvec = statIDFun([x,dx,y,dy]',t(i));
 
-    for j = stationIDvec
+    for j = stationIDvec(~isnan(stationIDvec))
         visBool(j)=1;
         %Satellite Speeds
         dxsi = -wE*statPos(2,j,i);
@@ -47,7 +47,7 @@ for i = 1:size(X,1)
         R = sqrt((x-statPos(1,j,i)).^2 + (y-statPos(2,j,i)).^2);
         dR = ((x-statPos(1,j,i)).*(dx-dxsi)+(y-statPos(2,j,i)).*(dy-dysi))./R;
         %Allocating to our measurment vector
-        elRdR(:,j,i) = [phi;R;dR];
+        elRdR(:,j,i) = [R;dR;phi];
     end
     
 end

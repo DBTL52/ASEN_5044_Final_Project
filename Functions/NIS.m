@@ -1,4 +1,4 @@
-function [bounds,ebar3,ebar6] = NIS(MCStruct,x_norm,P_0,a,Q,R,type)
+function [bounds,ebar3,ebar6] = NIS(MCStruct,perturb_x0,xnom,P_0,a,Q,R,type,StatIDLA)
 %NIS Summary of this function goes here
 %   Detailed explanation goes here
 
@@ -26,14 +26,15 @@ for i = 1:N
     sim = MCStruct.("it"+i);
     obs = sim.meas;
     nT  = numel(obs);
-    Y   = nan(3,nT);
+    yk   = cell(nT,1);
     for k = 1:nT
         if ~isempty(obs{k})
-            Y(:,k) = obs{k}(:,1);    % first visible station only
+            Y = obs{k}(:,1);    % first visible station only
         end
+        yk{k}= Y;
     end
     %Inputting into KF
-    [~,~,~,~,~,e_y,S_k] = KF(x_norm,Y,dt,P_0,Q,R);
+    [~,~,~,~,S_k,e_y,~] = KF(xnom,perturb_x0,yk,dt,P_0,Q,R,StatIDLA);
 
     %Finding epsilons
     for j = 1:numel(e_y)
