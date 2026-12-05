@@ -23,16 +23,8 @@ addpath("Functions")
 addpath("Data")
 
 %% Process and save data
-measLabelsCells = readcell("Data\measLabels.csv");
-Qtrue = readmatrix("Data\Qtrue.csv");
-Rtrue = readmatrix("Data\Rtrue.csv");
-tvec = readmatrix("Data\tvec.csv");
-ydata = readmatrix("Data\ydata.csv");
-
-% Save into structure
-data = struct('Q_true',Qtrue,'R_true',Rtrue,'Time',tvec,'Ydata',ydata,...
-    'rho',ydata(1,:),'drho',ydata(2,:),...
-    'phi',ydata(3,:),'Station_ID',ydata(4,:));
+whos -file Data\orbitdeterm_finalproj_KFdata.mat
+load Data\orbitdeterm_finalproj_KFdata.mat
 
 %% Linearize system
 % Set Givens and Inital Conditions
