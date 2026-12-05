@@ -74,9 +74,9 @@ ynom = nan(12, length(t), 3); % preallocate nominal measurement array
 
 for i = 1:length(t)
     % visibility against linearized total state
-    [VisStatIDLA(:,i), ~,~, ~] = statIDFun2(x(:,i), t(i));
+    %[VisStatIDLA(:,i), ~,~, ~] = statIDFun(x(:,i), t(i));
     % measurements from nominal state
-    [~, rhoN, rhoDotN, phiN] = statIDFun2(xnom(:,i), t(i));
+    [VisStatIDLA(:,i), rhoN, rhoDotN, phiN] = statIDFun(xnom(:,i), t(i));
     for j = 1:12
         if VisStatIDLA(j,i)==j
             ynom(j,i,:) = [rhoN(j);rhoDotN(j);phiN(j)];

@@ -53,6 +53,9 @@ function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
         y_norm = nomMeas(xnom(:,k),time(k),ids);
 
         % Get current diplacement measurement
+        if k == 29
+            k
+        end
         delta_y = yk{k}-y_norm;
         delta_y(3:3:end) = wrapToPi(delta_y(3:3:end));
 
