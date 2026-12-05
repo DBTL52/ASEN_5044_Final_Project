@@ -125,6 +125,10 @@ title("$\dot{Y}$",Interpreter="latex")
 xlabel("Time [s]")
 title(tiles,"LKF Using Given Data")
 
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
 figure(name="Residuals")
 tiles = tiledlayout(4,1);
 nexttile
@@ -145,6 +149,10 @@ title("$\delta\dot{Y}$",Interpreter="latex")
 
 xlabel("Time [s]")
 title(tiles,"LKF Residuals Using Given Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
 % NEES and NIS Checks
 

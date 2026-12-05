@@ -62,6 +62,10 @@ title("$\dot{Y}$",Interpreter="latex")
 xlabel("Time [s]")
 title(tiles,"LKF Using Simulated Data")
 
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
 figure(name="SimResiduals")
 tiles = tiledlayout(4,1);
 nexttile
@@ -82,3 +86,7 @@ title("$\delta\dot{Y}$",Interpreter="latex")
 
 xlabel("Time [s]")
 title(tiles,"LKF Residuals Using Simulated Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
