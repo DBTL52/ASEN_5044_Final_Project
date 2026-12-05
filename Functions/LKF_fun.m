@@ -71,7 +71,15 @@ function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
         y_norm = reshape([rho(ids)';rhoD(ids)';phi(ids)'],[],1);
 
         % Get current diplacement measurement
-        delta_y = yk{k}-y_norm;
+        %Size Correction from MonteCarlo
+        if max(size(yk{k})) ~= max(size(y_norm)) && max(size(yk{k})) == 6
+            delta_y = yk{k}(1:3)-y_norm;
+        elseif  max(size(yk{k})) ~= max(size(y_norm)) && max(size(y_norm)) == 6
+            ykbuild = [yk{k};y_norm(4:6)];
+            delta_y = ykbuild-y_norm;
+        else
+            delta_y = yk{k}-y_norm;
+        end
 
         % Get time matrices
         [Fk,~,~,~,Omega] = linearizeDTMatrices(xnom(1,k-1),xnom(3,k-1),...
@@ -99,6 +107,14 @@ function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
         P_p_vec(:,k) = P_m_1(:);
         K_cell{k} = K_1;
         S_cell{k} = Hkp1*P_m_1*transpose(Hkp1)+Rf;
-        e_cell{k} = yk{k} - y_norm + Hkp1*dx_m_1;
+        %Size Correction from MonteCarlo
+        if max(size(yk{k})) ~= max(size(y_norm)) && max(size(yk{k})) == 6
+            e_cell{k} = yk{k}(1:3) - y_norm + Hkp1*dx_m_1;
+        elseif  max(size(yk{k})) ~= max(size(y_norm)) && max(size(y_norm)) == 6
+            ykbuild = [yk{k};y_norm(4:6)];
+            e_cell{k} = ykbuild - y_norm + Hkp1*dx_m_1;
+        else
+            e_cell{k} = yk{k} - y_norm + Hkp1*dx_m_1;
+        end
     end
 end

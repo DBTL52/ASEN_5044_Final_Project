@@ -89,11 +89,63 @@ end
 save("MCStruct.mat",'MCStruct')
 end
 
-% - NEES Calculation
+%% LKF NEES and NIS Checks
+% Generating MonteCarlo Simulations
+N = 100; %Number of MonteCarlo iterations
+if runMC == 1
+maxt = time(end);
+for i = 1:N
+    disp("MC Iteration " + i)
+    x0 = chol(P_0,'lower')*randn([4,1]);
+    x0_nom = [r_0;0;0;sqrt(mu/r_0)];
+    [t,X,meas,vis] = MonteCarloSim(x0+x0_nom,maxt,Delta_t,Qtrue,Rtrue,mu);
+    %Saving Data in a Structure
+    MCStruct.("it"+i).time = t;
+    MCStruct.("it"+i).X = X;
+    MCStruct.("it"+i).meas = meas;
+    MCStruct.("it"+i).vis=vis;
+end
+save("MCStruct.mat",'MCStruct')
+else
+    load("MCStruct.mat")
+end
+
+%Plotting MC comparison
+tsamp = [10,100,500,1200];
+MCplots = figure();
+for i = 1:length(tsamp)
+samp = tsamp(i);
+subplot(2,2,i)
+rMC = zeros(N,1);
+drMC = zeros(N,1);
+for j = 1:N
+    disp(j)
+    if isempty(MCStruct.("it"+j).meas{samp}) == true
+        rMC(j) = nan;
+        drMC(j) = nan;
+    else
+        rMC(j) = MCStruct.("it"+j).meas{samp}(1); 
+        drMC(j) = MCStruct.("it"+j).meas{samp}(2);
+    end
+end
+rMC = rMC(~isnan(rMC));
+drMC = drMC(~isnan(drMC));
+scatter(rMC,drMC, 'filled', "MarkerFaceColor","b","MarkerEdgeColor","b", "DisplayName","MonteCarlo Iterations")
+hold on
+scatter(yk{samp}(1),yk{samp}(2), "filled", "square", "MarkerEdgeColor",'r',"MarkerFaceColor",'r',"DisplayName" , "Nominal Measurements")
+hold off
+grid minor
+ylabel("$\delta \rho$ km/s",Interpreter="latex")
+xlabel("$\rho$ km",Interpreter="latex")
+title("$t=" + samp + "$",Interpreter="latex")
+end
+sgtitle("Monte Carlo Comparisons at Varying $t$", Interpreter="latex")
 
 
-% - NIS Calculation
-
+%% - NIS -
+a = 0.05;
+type = "LKF";
+[bounds,ebar3,ebar6] = NIS(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type,StatIDLA);
 
 %% End of code
 toc
