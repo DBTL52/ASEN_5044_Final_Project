@@ -45,8 +45,6 @@ x0 = [X_0;dX_0;Y_0;dY_0]; % inital state
 dx0 = [0;0.075;0;-0.021];
 [xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
 
-close all
-
 %% Linearized KF
 % Set Givens and Inital Conditions
 r_0 = 6678;  mu = 398600;
@@ -157,15 +155,11 @@ title(tiles,"LKF Residuals Using Given Data")
 figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
-close all
-
 %% - NIS -
 % Run sim
 dx0 = [0;0.075;0;-0.021];
 [~,~,~,~,xnom,~,~,StatIDLA] = ...
     SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
-
-close all
 
 % Guessed P_0
 P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
@@ -185,6 +179,28 @@ hold off
 
 
 %% Extended KF
+% Process data for LKF
+StatIDLA = nan(12,length(ydata)-1);
+yk = cell(length(ydata)-1,1);
+for idx = 2:length(ydata)
+    if isempty(ydata{idx})
+        % Save empty data
+        StatIDLA(:,idx-1) = nan(12,1);
+        yk{idx-1} = [];
+    else
+        % Get station id and sort
+        [satID,ord] = sort(ydata{idx}(end,:));
+        % Save station data
+        StatIDLA(satID,idx-1) = transpose(satID);
+        % Get data
+        data = ydata{idx}(1:3,ord);
+        % Vectorize and save
+        yk{idx-1} = data(:);
+    end
+end
+% Pad the data
+yk = [{[]}; yk];
+StatIDLA = [nan(12,1), StatIDLA];
 
 % EKF
 [x_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
@@ -192,7 +208,7 @@ hold off
 
 % Plot the stuff
 figure(name = "State_EKF")
-tiledlayout(4,1)
+tiles = tiledlayout(4,1);
 nexttile
 plot(time,x_p(1,:))
 title("$X$",Interpreter="latex")
@@ -216,7 +232,6 @@ title(tiles,"EKF Using Given Data")
 figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
-% NEES and NIS Checks
 
 %% End of code
 toc
