@@ -26,12 +26,13 @@ for i = 1:N
     sim = MCStruct.("it"+i);
     obs = sim.meas;
     nT  = numel(obs);
-    yk   = cell(nT,1);
-    for k = 1:nT
+    yk = cell(nT,1);  StatIDMC = nan(12,nT);
+    for k = 2:nT                      % skip k=0 like Main
         if ~isempty(obs{k})
-            Y = obs{k}(:,1);    % first visible station only
+            ids = find(sim.vis{k});   % ascending station IDs
+            StatIDMC(ids,k) = ids;
+            yk{k} = obs{k}(:);        % stack all visible stations
         end
-        yk{k}= Y;
     end
     %Inputting into KF
     [~,~,~,~,S_k,e_y,~] = KF(xnom,perturb_x0,yk,dt,P_0,Q,R,StatIDLA);

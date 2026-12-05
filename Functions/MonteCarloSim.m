@@ -14,6 +14,9 @@ function [tsim, xsim, meassim, vissim] = MonteCarloSim(x0,tMax,dt,Q,R,mu)
 %   meassim - cell array - measurment data of sims
 %   vissim - cell array visibility of sims
 
+%Fixing rand seed
+rng(100)
+
 %Creating discrete time vector
 t_span = 0:dt:tMax;
 
@@ -54,31 +57,52 @@ end
 meassim{1} = y;
 
 %Loop over full time
-opts = odeset('RelTol',2.22045e-14,'AbsTol',2.22045e-14);
+opts = odeset('RelTol', 1e-12); % Set ODE45 options
 for i = 2:length(t_span)
+    % Define nonlinear model as anonymous function with no process noise
+    xdot = @(x, u) [x(2);
+    -mu*x(1)/((x(1)^2)+x(3)^2)^1.5 + u(1);
+    x(4);
+    -mu*x(3)/((x(1)^2)+x(3)^2)^1.5 + u(2)];
+
     %Integrate satellite for only 1 dt
-    [tvec,Xmat] = ode113(@(t,X)EOMFun(t,X,u,mu),[t_span(i-1),t_span(i)],X0,opts);
-    tsim{i} = tvec(end);
-    xsim{i} = Xmat(end,:)';
-    %Obtain Measurements
-    [visBool,elRdR] = visMeasure(tvec(end),Xmat(end,:));
-    stats = sum(visBool);
-    vissim{i}=logical(visBool);
-    %Adding in Noise
-    if stats == 0
-        y = [];
-    else
-        y = elRdR(:,logical(visBool));
-            for j = 1:stats
-                v = Sr*randn([3,1]);
-                y(:,j) = y(:,j) + v;
-            end
+    xdotwrap = @(t, x) xdot(x, u);
+    [t,xnl] = ode45(xdotwrap,[t_span(i-1),t_span(i)],X0,opts);
+    tsim{i} = t(end);
+    xsim{i} = xnl(end,:)';
+    % Compute simulated nonlinear measurement data
+    VisStatIDNL = NaN(12, length(t)); % nonlinear data sat visibility
+    rhoNL = NaN(12, length(t)); rhoDotNL = NaN(12, length(t));
+    phiNL = NaN(12, length(t));
+    for j = 1:length(t)
+        [stationIDvec,rhoVec,rhoDotVec, phiVec] = statIDFun(xnl(j,:),t(j));
+        VisStatIDNL(:,j) = stationIDvec; rhoNL(:,j) = rhoVec;
+        rhoDotNL(:,j) = rhoDotVec; phiNL(:,j) = phiVec;
     end
-    meassim{i} = y;
+%     if i == 100
+%         disp("HELP")
+%     end
+    clear stationIDvec rhoVec rhoDotVec phiVec
+    vissi = VisStatIDNL(:,1);
+    vissi(isnan(vissi)) = 0;
+    vissi(vissi ~= 0) = 1;
+    if sum(vissi) == 1
+        ynl = [mean(rhoNL(~isnan(rhoNL))), mean(rhoDotNL(~isnan(rhoDotNL))), mean(phiNL(~isnan(phiNL)))];
+    elseif sum(vissi) == 2
+        cleanRho = rhoNL(~isnan(rhoNL));
+        cleanRhodot = rhoDotNL(~isnan(rhoDotNL));
+        cleanPhi = phiNL(~isnan(phiNL));
+        ynl = [mean(cleanRho(1,:)), mean(cleanRhodot(1,:)),mean(cleanPhi(1,:)),...
+            mean(cleanRho(2,:)), mean(cleanRhodot(2,:)),mean(cleanPhi(2,:))];
+    elseif sum(vissi) == 0
+        ynl = [];
+    end
+    meassim{i} = ynl;
+    vissim{i} = logical(vissi)';
 
     %Update for next iteration
     u = Sq*randn([2,1]);
-    X0 = Xmat(end,:)';
+    X0 = xnl(end,:)';
 end
 
 end
