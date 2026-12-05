@@ -8,8 +8,9 @@ function LKFSimulatedTestPlots(X_0,Y_0,dX_0,dY_0,Delta_t,Qtrue,Rtrue)
 %   Qtrue, Rtrue - Q and R matrices given in data
 
 % Run sim
+dx0 = [0;0.075;0;-0.021];
 [~,~,~,~,xnom,yla,~,StatIDLA] = ...
-    SimulateDynamics(X_0,Y_0,dX_0,dY_0);
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
 
 % Guessed P_0
 P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
@@ -61,6 +62,10 @@ title("$\dot{Y}$",Interpreter="latex")
 xlabel("Time [s]")
 title(tiles,"LKF Using Simulated Data")
 
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
 figure(name="SimResiduals")
 tiles = tiledlayout(4,1);
 nexttile
@@ -81,3 +86,7 @@ title("$\delta\dot{Y}$",Interpreter="latex")
 
 xlabel("Time [s]")
 title(tiles,"LKF Residuals Using Simulated Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")

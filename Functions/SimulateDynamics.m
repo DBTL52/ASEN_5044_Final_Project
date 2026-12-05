@@ -1,9 +1,24 @@
-function [x,xnl,dx,dxnl,xnom,yla,ynl,VisStatIDLA] = SimulateDynamics(X,Y,dX,dY)
+function [x,xnl,dx,dxnl,xnom,yla,ynl,VisStatIDLA] = SimulateDynamics(X,Y,dX,dY,dx0)
+% SimulateDynamics is a function that recreates a simulated set of states
+% and measurements of a satellite viewed by 12 ground stations both as a
+% nonlinear calculation and a linear approximation
+%-----------------------inputs---------------------------------------------
+%   [X;dX;Y;dY] - initial nominal state vector of the spacecraft 
+%   dx0 - initial perturbation of nominal state vector of spac
+%-----------------------outputs--------------------------------------------
+%   below outputs are all simulated results:
+%   x - (n x time) linear approximated total state over time
+%   xnl - (n x time) nonlinear total state over time
+%   dx - (n x time) linear approximated state perturbations
+%   dxnl - (n x time) nonlinear perturbations
+%   yla - (12 x time x m) linear approximation measurement data
+%   ynl - (12 x time x m) nonlinear measurement data
+
 % setup simulation
 t = 0:10:14000; % Time vector (s)
 mu = 398600;
 dx = zeros(4, length(t)); % preallocate perturbation state vector
-dx(:, 1) = [0,0.075,0,-0.021]; % initalize perturbation (match provided 
+dx(:, 1) = dx0; % initalize perturbation (match provided 
 % solution to compare)
 u = zeros(2, length(t));
 
@@ -58,6 +73,9 @@ dy = nan(12, length(t), 3); % preallocate perturbation data array
 ynom = nan(12, length(t), 3); % preallocate nominal measurement array
 
 for i = 1:length(t)
+    % visibility against linearized total state
+    %[VisStatIDLA(:,i), ~,~, ~] = statIDFun(x(:,i), t(i));
+    % measurements from nominal state
     [VisStatIDLA(:,i), rhoN, rhoDotN, phiN] = statIDFun(xnom(:,i), t(i));
     for j = 1:12
         if VisStatIDLA(j,i)==j

@@ -33,6 +33,7 @@ X_0 = r_0;
 Y_0 = 0;
 dX_0 = 0;
 dY_0 = r_0 * sqrt(mu/r_0^3);
+x0 = [X_0;dX_0;Y_0;dY_0]; % inital state
 
 % Get CT Matrices
 [A,B,C,D,Gamma] = CTMatrices(X_0,Y_0,dX_0,dY_0,0,1);
@@ -41,7 +42,8 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 [F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
 
 % Simulate Dynamics (Q1c)
-[xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = SimulateDynamics(X_0,Y_0,dX_0,dY_0);
+dx0 = [0;0.075;0;-0.021];
+[xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
 
 %% Linearized KF
 % Set Givens and Inital Conditions
@@ -124,6 +126,10 @@ title("$\dot{Y}$",Interpreter="latex")
 xlabel("Time [s]")
 title(tiles,"LKF Using Given Data")
 
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
 figure(name="Residuals")
 tiles = tiledlayout(4,1);
 nexttile
@@ -144,6 +150,37 @@ title("$\delta\dot{Y}$",Interpreter="latex")
 
 xlabel("Time [s]")
 title(tiles,"LKF Residuals Using Given Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+% NEES and NIS Checks
+
+%% Extended KF
+
+% EKF
+[x_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     EKF_fun(x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+% Plot the stuff
+figure(name = "State_EKF")
+tiledlayout(4,1)
+nexttile
+plot(time(2:end),x_p(1,:))
+title("$X$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(2,:))
+title("$\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(3,:))
+title("$Y$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(4,:))
+title("$\dot{Y}$",Interpreter="latex")
 
 % NEES and NIS Checks
 
