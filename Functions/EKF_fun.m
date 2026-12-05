@@ -17,7 +17,8 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
 %   time - (1,k) - time vector
 
     % Make time vector
-    time = (0:(length(yk,2))) .* Delta_t;
+    time = (0:(size(yk,1)-1)) .* Delta_t;
+    mu = 398600;
 
     % Preallocations
     x_p = nan(size(x_0,1),length(time));
@@ -69,11 +70,12 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
         else
             % step 4: Measurement update/correction step for time k+1
             [~,rhoVec,rhoDotVec, phiVec] = statIDFun(xk,time(k));
-            ykp_minus = ~isnan([rhoVec; rhoDotVec; phiVec]); % equivalent to h
+            ykp_minus = rmmissing([rhoVec; rhoDotVec; phiVec]); % equivalent to h
             [~,~,Hkp1,~,~] = linearizeDTMatrices(xkp1_minus(1), xkp1_minus(3), ...
                                xkp1_minus(2), xkp1_minus(4), time(k), Delta_t, ids);
-            
-            innov_kp1 = yk(k) - ykp_minus;
+            % disp(yk{k})
+            % disp(ykp_minus)
+            innov_kp1 = yk{k} - ykp_minus;
             
             % Reformat R to fit Y
             Rf = kron(eye(numel(ids)),R);
@@ -86,6 +88,7 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
             K_cell{k} = Kkp1;
             S_cell{k} = Hkp1*Pkp1_minus*transpose(Hkp1)+Rf;
             e_cell{k} = innov_kp1;
+            disp(k)
         end
 
 
@@ -93,7 +96,7 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
         xk = xkp1_plus';
         x_p(:,k) = xkp1_plus;
         Pk = Pkp1_plus;
-        P_p_vec(:,:,k)=Pkp1_plus;
+        P_p_vec(:,k)=Pkp1_plus(:);
         sigma(:,k) = sqrt(diag(Pkp1_plus));
     end
 end
