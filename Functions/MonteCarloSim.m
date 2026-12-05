@@ -93,6 +93,12 @@ for i = 2:length(t_span)
             mean(cleanRho(2,:)), mean(cleanRhodot(2,:)),mean(cleanPhi(2,:))];
     elseif sum(vissi) == 0
         ynl = [];
+    elseif sum(vissi) == 3
+        indvec = 1:12;
+        rem1 = min(indvec(vissi ~= 0));
+        rem2 =  max(indvec(vissi ~= 0));
+        vissi(rem1) = 0; vissi(rem2) = 0;
+        ynl =  [mean(rhoNL(~isnan(rhoNL))), mean(rhoDotNL(~isnan(rhoDotNL))), mean(phiNL(~isnan(phiNL)))];
     end
     meassim{i} = ynl;
     vissim{i} = logical(vissi)';
