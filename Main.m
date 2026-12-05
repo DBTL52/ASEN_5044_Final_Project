@@ -44,6 +44,8 @@ dY_0 = r_0 * sqrt(mu/r_0^3);
 dx0 = [0;0.075;0;-0.021];
 [xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
 
+close all
+
 %% Linearized KF
 % Set Givens and Inital Conditions
 r_0 = 6678;  mu = 398600;
@@ -154,7 +156,32 @@ title(tiles,"LKF Residuals Using Given Data")
 figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
-% NEES and NIS Checks
+close all
+
+%% - NIS -
+% Run sim
+dx0 = [0;0.075;0;-0.021];
+[~,~,~,~,xnom,~,~,StatIDLA] = ...
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
+
+close all
+
+% Guessed P_0
+P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
+
+load("MCStruct.mat")
+a = 0.05;
+type = "LKF";
+perturb_x0 = [0;0.075;0;-0.021];
+[bounds,ebar3,ebar6] = NIS(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type,StatIDLA);
+
+% Plot
+figure(name = "NIS")
+plot(ebar3,'o')
+hold on
+plot(ebar6,'x')
+hold off
+
 
 %% Extended KF
 
