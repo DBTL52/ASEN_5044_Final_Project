@@ -116,5 +116,33 @@ title("$\delta\dot{Y}$",Interpreter="latex")
 
 % NEES and NIS Checks
 
+%% Extended KF
+
+% EKF
+close all
+[x_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     EKF_fun(x_norm,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+% Plot the stuff
+figure(name = "State_EKF")
+tiledlayout(4,1)
+nexttile
+plot(time(2:end),x_p(1,:))
+title("$X$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(2,:))
+title("$\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(3,:))
+title("$Y$",Interpreter="latex")
+
+nexttile
+plot(time(2:end),x_p(4,:))
+title("$\dot{Y}$",Interpreter="latex")
+
+% NEES and NIS Checks
+
 %% End of code
 toc
