@@ -33,6 +33,7 @@ X_0 = r_0;
 Y_0 = 0;
 dX_0 = 0;
 dY_0 = r_0 * sqrt(mu/r_0^3);
+x0 = [X_0;dX_0;Y_0;dY_0]; % inital state
 
 % Get CT Matrices
 [A,B,C,D,Gamma] = CTMatrices(X_0,Y_0,dX_0,dY_0,0,1);
@@ -151,9 +152,8 @@ title(tiles,"LKF Residuals Using Given Data")
 %% Extended KF
 
 % EKF
-close all
 [x_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
-     EKF_fun(x_norm,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+     EKF_fun(x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
 
 % Plot the stuff
 figure(name = "State_EKF")
