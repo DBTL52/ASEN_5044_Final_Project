@@ -51,7 +51,7 @@ for i = 1:N
             end
         end
         % Get true state
-        stateTrue(:,idx) = sim.X{1};
+        stateTrue(:,idx) = sim.X{idx};
     end
     %Inputting into KF
     [x_p,~,P_vec,~,S_k,e_y,~] = KF(xnom,perturb_x0,yk,dt,P_0,Q,R,StatIDLA);
