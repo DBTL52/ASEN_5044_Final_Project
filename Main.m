@@ -66,28 +66,34 @@ Delta_t = 10;
 % Run Test of inital LKF
 LKFSimulatedTestPlots(X_0,Y_0,dX_0,dY_0,Delta_t,Qtrue,Rtrue)
 
-% Process data for LKF
-StatIDLA = nan(12,length(ydata)-1);
-yk = cell(length(ydata)-1,1);
-for idx = 2:length(ydata)
-    if isempty(ydata{idx})
+% Load in Monte Carlo
+load("MCStruct.mat")
+sim = MCStruct.("it"+1);
+obs = sim.meas;
+nT  = numel(obs);
+
+% Process Data
+StatIDLA = nan(12,nT);
+yk = cell(nT,1);
+statNums = 1:12;                  % Station numbers 
+for idx = 1:nT
+    if isempty(obs{idx})
         % Save empty data
-        StatIDLA(:,idx-1) = nan(12,1);
-        yk{idx-1} = [];
+        StatIDLA(:,idx) = nan(12,1);
+        yk{idx} = [];
     else
         % Get station id and sort
-        [satID,ord] = sort(ydata{idx}(end,:));
+        satID = statNums(sim.vis{idx});
         % Save station data
-        StatIDLA(satID,idx-1) = transpose(satID);
-        % Get data
-        data = ydata{idx}(1:3,ord);
-        % Vectorize and save
-        yk{idx-1} = data(:);
+        StatIDLA(satID,idx) = transpose(satID);
+        % Save data as a column vector
+        if ~iscolumn(obs{idx})
+            yk{idx} = transpose(obs{idx});
+        else
+            yk{idx} = obs{idx};
+        end
     end
 end
-% Pad the data
-yk = [{[]}; yk];
-StatIDLA = [nan(12,1), StatIDLA];
 
 % Guessed P_0
 P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
