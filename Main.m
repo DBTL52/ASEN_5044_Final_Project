@@ -44,7 +44,7 @@ x0 = [X_0;dX_0;Y_0;dY_0]; % inital state
 % Simulate Dynamics (Q1c)
 dx0 = [0;0.075;0;-0.021];
 [xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = ...
-    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,true);
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,false);
 
 %% Linearized KF
 % Set Givens and Inital Conditions
@@ -157,34 +157,40 @@ figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
 %% - NIS -
+% Load in Monte Carlo data
+load("MCStruct.mat")
+
 % Run sim
 dx0 = [0;0.075;0;-0.021];
 [~,~,~,~,xnom,~,~,~] = ...
     SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,false);
 
-% Guessed P_0
-P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
+% Guessed P_0 from Monte Carlo
+P_0 = MCStruct.it1.P_0;
 
-load("MCStruct.mat")
+% Givens and such
 a = 0.05;
 type = "LKF";
-perturb_x0 = [0;0.075;0;-0.021];
+perturb_x0 = zeros(4,1);
+
+% Run NIS and NEES
 [bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
     NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type);
 % Plot
-figure(name = "NIS")
-plot(ebar3,'o')
-hold on
-plot(ebar6,'x')
-hold off
+figure(name="NIS3")
+plot(ebar3,'o'); hold on
+plot(bounds(1,:),'r--'); plot(bounds(2,:),'r--'); hold off
+
+figure(name="NIS6")
+plot(ebar6,'x'); hold on
+plot(bounds(3,:),'r--'); plot(bounds(4,:),'r--'); hold off
 
 figure(name = "NEESE")
-plot(ebar3,'o')
+plot(NEES_ebar,'o')
 hold on
-yline(NEES_bounds(1),'--')
-yline(NEES_bounds(2),'--')
+yline(NEES_bounds(1),'k--')
+yline(NEES_bounds(2),'k--')
 hold off
-
 
 %% Extended KF
 % Process data for LKF

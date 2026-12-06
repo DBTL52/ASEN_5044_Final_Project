@@ -16,7 +16,7 @@ end
 N = numel(fieldnames(MCStruct));
 t_vec = cell2mat(MCStruct.it1.time);
 dt = t_vec(2)-t_vec(1);
-kTot = numel(t_vec)-1;
+kTot = numel(t_vec);
 
 %% NIS/NEES Filter Estimate
 % Pre-allocation
@@ -36,8 +36,8 @@ for i = 1:N
     for idx = 1:nT
         if isempty(obs{idx})
             % Save empty data
-            StatIDLA(:,idx-1) = nan(12,1);
-            yk{idx-1} = [];
+            StatIDLA(:,idx) = nan(12,1);
+            yk{idx} = [];
         else
             % Get station id and sort
             satID = statNums(sim.vis{idx});
@@ -98,11 +98,20 @@ ebar3 = mean(clear3,1,'omitnan');
 ebar6 = mean(clear6,1,'omitnan');
 
 % Chi-square bounds
-bounds = zeros(2,2);
-for r = 1:2
-    m = 3*r;
-    bounds(r,:) = [chi2inv(a/2,   N*m),chi2inv(1-a/2, N*m)] ./ N;
-end
+nRuns3 = sum(mMat==3,1);   % runs with ONE station visible at each step
+nRuns6 = sum(mMat==6,1);   % runs with TWO stations visible at each step
+
+lo3 = chi2inv(a/2,   3*nRuns3) ./ nRuns3;
+hi3 = chi2inv(1-a/2, 3*nRuns3) ./ nRuns3;
+lo6 = chi2inv(a/2,   6*nRuns6) ./ nRuns6;
+hi6 = chi2inv(1-a/2, 6*nRuns6) ./ nRuns6;
+
+bounds = [lo3;hi3;lo6;hi6];
+% bounds = zeros(2,2);
+% for r = 1:2
+%     m = 3*r;
+%     bounds(r,:) = [chi2inv(a/2,   N*m),chi2inv(1-a/2, N*m)] ./ N;
+% end
 
 end
 

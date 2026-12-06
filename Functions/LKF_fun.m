@@ -89,10 +89,8 @@ function [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
             % Relavent data save
             K_cell{k} = K_1;
             S_cell{k} = Hkp1*P_m_1*transpose(Hkp1)+Rf;
-            e_cell{k} = yk{k} - y_norm - Hkp1*dx_m_1;
+            e_cell{k} = delta_y - Hkp1*dx_m_1;
         end
-
-
 
         % Mega Data Save
         dx_p(:,k) = dx_p_1;
