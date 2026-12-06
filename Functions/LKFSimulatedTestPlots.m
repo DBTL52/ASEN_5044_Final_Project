@@ -10,7 +10,7 @@ function LKFSimulatedTestPlots(X_0,Y_0,dX_0,dY_0,Delta_t,Qtrue,Rtrue)
 % Run sim
 dx0 = [0;0.075;0;-0.021];
 [~,~,~,~,xnom,yla,~,StatIDLA] = ...
-    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,false);
 
 % Guessed P_0
 P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
@@ -36,7 +36,7 @@ legend()
 title("$X$",Interpreter="latex")
 
 nexttile
-plot(time,x_p(2,:))
+plot(time,x_p(2,:),DisplayName="LKF")
 hold on
 plot(time,xnom(2,:),'--',DisplayName="NonLinear Sim")
 hold off
@@ -44,7 +44,7 @@ legend()
 title("$\dot{X}$",Interpreter="latex")
 
 nexttile
-plot(time,x_p(3,:))
+plot(time,x_p(3,:),DisplayName="LKF")
 hold on
 plot(time,xnom(3,:),'--',DisplayName="NonLinear Sim")
 hold off
@@ -52,7 +52,7 @@ legend()
 title("$Y$",Interpreter="latex")
 
 nexttile
-plot(time,x_p(4,:))
+plot(time,x_p(4,:),DisplayName="LKF")
 hold on
 plot(time,xnom(4,:),'--',DisplayName="NonLinear Sim")
 hold off

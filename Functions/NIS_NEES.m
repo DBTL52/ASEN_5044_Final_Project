@@ -1,4 +1,5 @@
-function [bounds,ebar3,ebar6] = NIS(MCStruct,perturb_x0,xnom,P_0,a,Q,R,type,StatIDLA)
+function [bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
+    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Q,R,type)
 %NIS Summary of this function goes here
 %   Detailed explanation goes here
 
@@ -17,9 +18,10 @@ t_vec = cell2mat(MCStruct.it1.time);
 dt = t_vec(2)-t_vec(1);
 kTot = numel(t_vec)-1;
 
-%% NIS Filter Estimate
+%% NIS/NEES Filter Estimate
 % Pre-allocation
 epsMat = nan(N,kTot);             % NIS value per run, per step
+NEES_epsMat = nan(N,kTot);        % NEES value per run, per step
 mMat   = nan(N,kTot);             % measurement dimension per run, per step
 statNums = 1:12;                  % Station numbers 
 % Collect Data from each simulation
@@ -30,6 +32,7 @@ for i = 1:N
     % Process data for LKF
     StatIDLA = nan(12,nT);
     yk = cell(nT,1);
+    stateTrue = nan(4,nT);
     for idx = 1:nT
         if isempty(obs{idx})
             % Save empty data
@@ -47,12 +50,28 @@ for i = 1:N
                 yk{idx} = obs{idx};
             end
         end
+        % Get true state
+        stateTrue(:,idx) = sim.X{idx};
     end
     %Inputting into KF
-    [~,~,~,~,S_k,e_y,~] = KF(xnom,perturb_x0,yk,dt,P_0,Q,R,StatIDLA);
+    [x_p,~,P_vec,~,S_k,e_y,~] = KF(xnom,perturb_x0,yk,dt,P_0,Q,R,StatIDLA);
+
+    % Get epsilon x
+    if matches(type,"LKF")
+        x_p = xnom + x_p;
+        e_x_tot = stateTrue - x_p;
+    elseif matches(type, "EKF")
+        e_x_tot = stateTrue - x_p;
+    end
 
     %Finding epsilons
     for j = 1:numel(e_y)
+        %NEES
+        e_x = e_x_tot(:,j);
+        P = reshape(P_vec(:,j),4,4);
+        NEES_epsMat(i,j) = transpose(e_x) * (P \ e_x);
+
+        % NIS
         e = e_y{j};
         S = S_k{j};
         if isempty(e) || any(isnan(e))
@@ -64,6 +83,13 @@ for i = 1:N
 end
 
 %% Averaging Runs
+% NEES
+NEES_ebar = mean(NEES_epsMat,1,'omitnan');
+
+% Chi-square bounds
+NEES_bounds = [chi2inv(a/2,   N*4),chi2inv(1-a/2, N*4)] ./ N;
+
+% NIS
 clear3 = epsMat;
 clear3(mMat ~= 3) = nan;
 clear6 = epsMat;
@@ -71,7 +97,7 @@ clear6(mMat ~= 6) = nan;
 ebar3 = mean(clear3,1,'omitnan');
 ebar6 = mean(clear6,1,'omitnan');
 
-%Chi-square bounds
+% Chi-square bounds
 bounds = zeros(2,2);
 for r = 1:2
     m = 3*r;

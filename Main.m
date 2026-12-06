@@ -43,7 +43,8 @@ x0 = [X_0;dX_0;Y_0;dY_0]; % inital state
 
 % Simulate Dynamics (Q1c)
 dx0 = [0;0.075;0;-0.021];
-[xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
+[xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = ...
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,true);
 
 %% Linearized KF
 % Set Givens and Inital Conditions
@@ -100,7 +101,7 @@ legend()
 title("$X$",Interpreter="latex")
 
 nexttile
-plot(time,x_p(2,:))
+plot(time,x_p(2,:),DisplayName="LKF")
 hold on
 plot(time,xnom(2,:),'--',DisplayName="NonLinear Sim")
 hold off
@@ -108,7 +109,7 @@ legend()
 title("$\dot{X}$",Interpreter="latex")
 
 nexttile
-plot(time,x_p(3,:))
+plot(time,x_p(3,:),DisplayName="LKF")
 hold on
 plot(time,xnom(3,:),'--',DisplayName="NonLinear Sim")
 hold off
@@ -116,7 +117,7 @@ legend()
 title("$Y$",Interpreter="latex")
 
 nexttile
-plot(time,x_p(4,:))
+plot(time,x_p(4,:),DisplayName="LKF")
 hold on
 plot(time,xnom(4,:),'--',DisplayName="NonLinear Sim")
 hold off
@@ -158,8 +159,8 @@ saveas(gcf, pwd + "\Figures\" + figName + ".png")
 %% - NIS -
 % Run sim
 dx0 = [0;0.075;0;-0.021];
-[~,~,~,~,xnom,~,~,StatIDLA] = ...
-    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0);
+[~,~,~,~,xnom,~,~,~] = ...
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,false);
 
 % Guessed P_0
 P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
@@ -168,13 +169,20 @@ load("MCStruct.mat")
 a = 0.05;
 type = "LKF";
 perturb_x0 = [0;0.075;0;-0.021];
-[bounds,ebar3,ebar6] = NIS(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type,StatIDLA);
-
+[bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
+    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type);
 % Plot
 figure(name = "NIS")
 plot(ebar3,'o')
 hold on
 plot(ebar6,'x')
+hold off
+
+figure(name = "NEESE")
+plot(ebar3,'o')
+hold on
+yline(NEES_bounds(1),'--')
+yline(NEES_bounds(2),'--')
 hold off
 
 
