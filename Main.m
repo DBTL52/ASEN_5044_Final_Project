@@ -249,11 +249,6 @@ figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
 %% Question 6 - Implement LKF and EXF on provided measurements and compare
-
-% LKF 
-
-% ------------------------------------------------------------------------
-% EXF
 % Process data from provided data file
 StatIDLA = nan(12,length(ydata)-1);
 yk = cell(length(ydata)-1,1);
@@ -277,25 +272,119 @@ end
 yk = [{[]}; yk];
 StatIDLA = [nan(12,1), StatIDLA];
 
-% apply the EXF function
-[x_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+%-------------------------------------------------------------------------
+% LKF 
+[dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     LKF_fun(xnom,[0;0;0;0],yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+x_pLKF =xnom+dx_p;
+upperLKF = x_pLKF + (2 * sigma);
+lowerLKF = x_pLKF - (2 * sigma);
+
+% Plot results 
+figure(name = "LKF-State_Q6")
+for k = 1:4
+    subplot(4, 1, k); hold on;
+    plot(time, x_pLKF(k,:), 'b-');
+    plot(time, upperLKF(k,:), 'r--');
+    plot(time, lowerLKF(k,:), 'r--');
+    grid on; xlim([time(1), time(end)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+end
+sgtitle('States vs Time, LKF - Observation Data Log')
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+
+% ------------------------------------------------------------------------
+% EXF
+[x_pEKF,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
      EKF_fun(x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
 
-upper = x_p + (2 * sigma);
-lower = x_p - (2 * sigma);
+upperEKF = x_pEKF + (2 * sigma);
+lowerEKF = x_pEKF - (2 * sigma);
 
 % Plot results 
 figure(name = "EKF-State_Q6")
 for k = 1:4
     subplot(4, 1, k); hold on;
-    plot(t, x_p(k,:), 'b-');
-    plot(t, upper(k,:), 'b-');
-    plot(t, lower(k,:), 'b-');
-    grid on; xlim([t(1), t(end)]);
+    plot(time, x_pEKF(k,:), 'b-');
+    plot(time, upperEKF(k,:), 'r--');
+    plot(time, lowerEKF(k,:), 'r--');
+    grid on; xlim([time(1), time(end)]);
     xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
     hold off;
 end
-sgtitle('States vs Time, Linear Approx. Dynamics Simulation')
+sgtitle('States vs Time, EKF - Observation Data Log')
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+% ------------------------------------------------------------------------
+% zoomed in comparison
+figure(name = "Comp-State_Q6-1")
+startt = 1;
+endt = 11;
+for k = 1:4
+    subplot(4, 2, 2*k-1); hold on;
+    plot(time(startt:endt), x_pLKF(k,startt:endt), 'b-');
+    plot(time(startt:endt), upperLKF(k,startt:endt), 'r--');
+    plot(time(startt:endt), lowerLKF(k,startt:endt), 'r--');
+    grid on; xlim([time(startt), time(endt)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+    if k==1
+        title("LKF")
+    end
+    
+    subplot(4, 2, 2*k); hold on;
+    plot(time(startt:endt), x_pEKF(k,startt:endt), 'b-');
+    plot(time(startt:endt), upperEKF(k,startt:endt), 'r--');
+    plot(time(startt:endt), lowerEKF(k,startt:endt), 'r--');
+    grid on; xlim([time(startt), time(endt)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+    if k==1
+        title("EKF")
+    end
+end
+sgtitle('States vs Time, zoomed in Filter Comparison - Observation Data Log - 1')
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+figure(name = "Comp-State_Q6-2")
+startt = 1100;
+endt = 1300;
+for k = 1:4
+    subplot(4, 2, 2*k-1); hold on;
+    plot(time(startt:endt), x_pLKF(k,startt:endt), 'b-');
+    plot(time(startt:endt), upperLKF(k,startt:endt), 'r--');
+    plot(time(startt:endt), lowerLKF(k,startt:endt), 'r--');
+    grid on; xlim([time(startt), time(endt)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+    if k==1
+        title("LKF")
+    end
+    
+    subplot(4, 2, 2*k); hold on;
+    plot(time(startt:endt), x_pEKF(k,startt:endt), 'b-');
+    plot(time(startt:endt), upperEKF(k,startt:endt), 'r--');
+    plot(time(startt:endt), lowerEKF(k,startt:endt), 'r--');
+    grid on; xlim([time(startt), time(endt)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+    if k==1
+        title("EKF")
+    end
+end
+sgtitle('States vs Time, zoomed in Filter Comparison - Observation Data Log - 2')
 
 % Save figure
 figName = get(gcf,"Name");

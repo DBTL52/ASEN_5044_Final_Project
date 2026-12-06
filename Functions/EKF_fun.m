@@ -32,12 +32,14 @@ function [x_p,sigma,P_p_vec,K_cell, S_cell, e_cell,time] = ...
     % and covariance
     x0 = x_0;
     P0 = P_0;
+    x_p(:,1) = x_0;
+    P_p_vec(:,1) = P_0(:);
+    sigma(:,1) = sqrt(diag(P_0));
+    K_cell{1} = []; S_cell{1} = []; e_cell{1} = [];
 
     % step 2: set k=0
     xk = x0;
     Pk = P0;
-    sigma(:,1) = sqrt(diag(P_0));
-    K_cell{1} = []; S_cell{1} = []; e_cell{1} = [];
 
     % set up dynamic functions
     xdot = @(x, u) [x(2);
