@@ -18,6 +18,9 @@ figSave = false;
 fSize = 16;
 lWidth = 2;
 
+% Preallocated plot names
+state_labels = {'$X$ (km)','$\dot{X}$ (km/s)', '$Y$ (km)','$\dot{Y}$ (km/s)'};
+
 % Add functions and data path
 addpath("Functions")
 addpath("Data")
@@ -26,7 +29,8 @@ addpath("Data")
 whos -file Data\orbitdeterm_finalproj_KFdata.mat
 load Data\orbitdeterm_finalproj_KFdata.mat
 
-%% Linearize system
+%% Part 1 - Deterministic System Analysis
+% Question 1 - CT Jacobians and CT liniearized system
 % Set Givens and Inital Conditions
 r_0 = 6678;  mu = 398600;
 X_0 = r_0;
@@ -38,15 +42,19 @@ x0 = [X_0;dX_0;Y_0;dY_0]; % inital state
 % Get CT Matrices
 [A,B,C,D,Gamma] = CTMatrices(X_0,Y_0,dX_0,dY_0,0,1);
 
+% Question 2 - Liniarize around nominal point and convert to DT
 % Find Linearized DT system
 [F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
 
-% Simulate Dynamics (Q1c)
-dx0 = [0;0.075;0;-0.021];
+% Question 3- Simulate DT System with no process or measurement noise; plot
+% resultant state and measurements to validate Jacobians and system model
+% Simulate Dynamics 
+dx0 = [0;0.075;0;-0.021]; % same starting pertrubation as provided graphics for easier comparison
+% dx0 = [0;0;0;0]; % sanity check perturbation gives nominal state 
 [xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = ...
     SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,false);
 
-%% Linearized KF
+%% Question 4 - Linearized KF
 % Set Givens and Inital Conditions
 r_0 = 6678;  mu = 398600;
 X_0 = r_0;
@@ -192,6 +200,8 @@ yline(NEES_bounds(1),'k--')
 yline(NEES_bounds(2),'k--')
 hold off
 
+
+%% Question 5 - Extended KF
 %% Extended KF
 % Process data for LKF
 StatIDLA = nan(12,length(ydata)-1);
@@ -246,6 +256,147 @@ title(tiles,"EKF Using Given Data")
 figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
+%% Question 6 - Implement LKF and EXF on provided measurements and compare
+% Process data from provided data file
+StatIDLA = nan(12,length(ydata)-1);
+yk = cell(length(ydata)-1,1);
+for idx = 2:length(ydata)
+    if isempty(ydata{idx})
+        % Save empty data
+        StatIDLA(:,idx-1) = nan(12,1);
+        yk{idx-1} = [];
+    else
+        % Get station id and sort
+        [satID,ord] = sort(ydata{idx}(end,:));
+        % Save station data
+        StatIDLA(satID,idx-1) = transpose(satID);
+        % Get data
+        data = ydata{idx}(1:3,ord);
+        % Vectorize and save
+        yk{idx-1} = data(:);
+    end
+end
+% Pad the data
+yk = [{[]}; yk];
+StatIDLA = [nan(12,1), StatIDLA];
+
+%-------------------------------------------------------------------------
+% LKF 
+[dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     LKF_fun(xnom,[0;0;0;0],yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+x_pLKF =xnom+dx_p;
+upperLKF = x_pLKF + (2 * sigma);
+lowerLKF = x_pLKF - (2 * sigma);
+
+% Plot results 
+figure(name = "LKF-State_Q6")
+for k = 1:4
+    subplot(4, 1, k); hold on;
+    plot(time, x_pLKF(k,:), 'b-');
+    plot(time, upperLKF(k,:), 'r--');
+    plot(time, lowerLKF(k,:), 'r--');
+    grid on; xlim([time(1), time(end)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+end
+sgtitle('States vs Time, LKF - Observation Data Log')
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+
+% ------------------------------------------------------------------------
+% EXF
+[x_pEKF,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     EKF_fun(x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+upperEKF = x_pEKF + (2 * sigma);
+lowerEKF = x_pEKF - (2 * sigma);
+
+% Plot results 
+figure(name = "EKF-State_Q6")
+for k = 1:4
+    subplot(4, 1, k); hold on;
+    plot(time, x_pEKF(k,:), 'b-');
+    plot(time, upperEKF(k,:), 'r--');
+    plot(time, lowerEKF(k,:), 'r--');
+    grid on; xlim([time(1), time(end)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+end
+sgtitle('States vs Time, EKF - Observation Data Log')
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+% ------------------------------------------------------------------------
+% zoomed in comparison
+figure(name = "Comp-State_Q6-1")
+startt = 1;
+endt = 11;
+for k = 1:4
+    subplot(4, 2, 2*k-1); hold on;
+    plot(time(startt:endt), x_pLKF(k,startt:endt), 'b-');
+    plot(time(startt:endt), upperLKF(k,startt:endt), 'r--');
+    plot(time(startt:endt), lowerLKF(k,startt:endt), 'r--');
+    grid on; xlim([time(startt), time(endt)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+    if k==1
+        title("LKF")
+    end
+    
+    subplot(4, 2, 2*k); hold on;
+    plot(time(startt:endt), x_pEKF(k,startt:endt), 'b-');
+    plot(time(startt:endt), upperEKF(k,startt:endt), 'r--');
+    plot(time(startt:endt), lowerEKF(k,startt:endt), 'r--');
+    grid on; xlim([time(startt), time(endt)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+    if k==1
+        title("EKF")
+    end
+end
+sgtitle('States vs Time, zoomed in Filter Comparison - Observation Data Log - 1')
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+figure(name = "Comp-State_Q6-2")
+startt = 1100;
+endt = 1300;
+for k = 1:4
+    subplot(4, 2, 2*k-1); hold on;
+    plot(time(startt:endt), x_pLKF(k,startt:endt), 'b-');
+    plot(time(startt:endt), upperLKF(k,startt:endt), 'r--');
+    plot(time(startt:endt), lowerLKF(k,startt:endt), 'r--');
+    grid on; xlim([time(startt), time(endt)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+    if k==1
+        title("LKF")
+    end
+    
+    subplot(4, 2, 2*k); hold on;
+    plot(time(startt:endt), x_pEKF(k,startt:endt), 'b-');
+    plot(time(startt:endt), upperEKF(k,startt:endt), 'r--');
+    plot(time(startt:endt), lowerEKF(k,startt:endt), 'r--');
+    grid on; xlim([time(startt), time(endt)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k}, Interpreter="latex");
+    hold off;
+    if k==1
+        title("EKF")
+    end
+end
+sgtitle('States vs Time, zoomed in Filter Comparison - Observation Data Log - 2')
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
 %% End of code
 toc

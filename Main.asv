@@ -1,0 +1,304 @@
+%% 5044 Final Project Main
+% This is the main code for the ASEN 5044 Final Project
+
+%% Initialize
+clc; clear; close all
+tic
+set(groot,'DefaultAxesYLimitMethod','padded')
+set(groot,'DefaultAxesXLimitMethod','padded')
+
+%% User Booleans
+% Have figures in a pop-up window Boolean
+figPop = true;
+
+% Save figures Boolean
+figSave = false;
+
+% Plot Font Size
+fSize = 16;
+lWidth = 2;
+
+% Preallocated plot names
+state_labels = {"$X$ (km)",'Xdot(km/s)', "Y (km)",'Ydot(km/s)'};
+Data_labels = {'rho^{i} (km)','rhodot^{i} (km/s)', '\phi^{i} (rad)',...
+    'Visible Station ID'};
+Perturb_labels = {'\deltaX (km)','\deltaXdot(km/s)', '\deltaY (km)',...
+    '\deltaYdot(km/s)'};
+
+% Add functions and data path
+addpath("Functions")
+addpath("Data")
+
+%% Process and save data
+whos -file Data\orbitdeterm_finalproj_KFdata.mat
+load Data\orbitdeterm_finalproj_KFdata.mat
+
+%% Part 1 - Deterministic System Analysis
+% Question 1 - CT Jacobians and CT liniearized system
+% Set Givens and Inital Conditions
+r_0 = 6678;  mu = 398600;
+X_0 = r_0;
+Y_0 = 0;
+dX_0 = 0;
+dY_0 = r_0 * sqrt(mu/r_0^3);
+x0 = [X_0;dX_0;Y_0;dY_0]; % inital state
+
+% Get CT Matrices
+[A,B,C,D,Gamma] = CTMatrices(X_0,Y_0,dX_0,dY_0,0,1);
+
+% Question 2 - Liniarize around nominal point and convert to DT
+% Find Linearized DT system
+[F,G,H,M,Omega] = linearizeDTMatrices(X_0,Y_0,dX_0,dY_0,0,10,1);
+
+% Question 3- Simulate DT System with no process or measurement noise; plot
+% resultant state and measurements to validate Jacobians and system model
+% Simulate Dynamics 
+dx0 = [0;0.075;0;-0.021]; % same starting pertrubation as provided graphics for easier comparison
+% dx0 = [0;0;0;0]; % sanity check perturbation gives nominal state 
+[xla,xnl,dxla,dxnl,xnom,yla,ynl,~] = ...
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,true);
+
+%% Question 4 - Linearized KF
+% Set Givens and Inital Conditions
+r_0 = 6678;  mu = 398600;
+X_0 = r_0;
+Y_0 = 0;
+dX_0 = 0;
+dY_0 = r_0 * sqrt(mu/r_0^3);
+Delta_t = 10;
+
+% Run Test of inital LKF
+LKFSimulatedTestPlots(X_0,Y_0,dX_0,dY_0,Delta_t,Qtrue,Rtrue)
+
+% Process data for LKF
+StatIDLA = nan(12,length(ydata)-1);
+yk = cell(length(ydata)-1,1);
+for idx = 2:length(ydata)
+    if isempty(ydata{idx})
+        % Save empty data
+        StatIDLA(:,idx-1) = nan(12,1);
+        yk{idx-1} = [];
+    else
+        % Get station id and sort
+        [satID,ord] = sort(ydata{idx}(end,:));
+        % Save station data
+        StatIDLA(satID,idx-1) = transpose(satID);
+        % Get data
+        data = ydata{idx}(1:3,ord);
+        % Vectorize and save
+        yk{idx-1} = data(:);
+    end
+end
+% Pad the data
+yk = [{[]}; yk];
+StatIDLA = [nan(12,1), StatIDLA];
+
+% Guessed P_0
+P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
+
+% Call LKF
+[dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     LKF_fun(xnom,[0;0;0;0],yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+% Plot the LKF using Simulated Data
+x_p = xnom + dx_p;
+figure(name = "State")
+tiles = tiledlayout(4,1);
+nexttile
+plot(time,x_p(1,:),DisplayName="LKF")
+hold on
+plot(time,xnom(1,:),'--',DisplayName="NonLinear Sim")
+hold off
+legend()
+title("$X$",Interpreter="latex")
+
+nexttile
+plot(time,x_p(2,:),DisplayName="LKF")
+hold on
+plot(time,xnom(2,:),'--',DisplayName="NonLinear Sim")
+hold off
+legend()
+title("$\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time,x_p(3,:),DisplayName="LKF")
+hold on
+plot(time,xnom(3,:),'--',DisplayName="NonLinear Sim")
+hold off
+legend()
+title("$Y$",Interpreter="latex")
+
+nexttile
+plot(time,x_p(4,:),DisplayName="LKF")
+hold on
+plot(time,xnom(4,:),'--',DisplayName="NonLinear Sim")
+hold off
+legend()
+title("$\dot{Y}$",Interpreter="latex")
+
+xlabel("Time [s]")
+title(tiles,"LKF Using Given Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+figure(name="Residuals")
+tiles = tiledlayout(4,1);
+nexttile
+plot(time,dx_p(1,:))
+title("$\delta X$",Interpreter="latex")
+
+nexttile
+plot(time,dx_p(2,:))
+title("$\delta\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time,dx_p(3,:))
+title("$\delta Y$",Interpreter="latex")
+
+nexttile
+plot(time,dx_p(4,:))
+title("$\delta\dot{Y}$",Interpreter="latex")
+
+xlabel("Time [s]")
+title(tiles,"LKF Residuals Using Given Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+%% - NIS -
+% Run sim
+dx0 = [0;0.075;0;-0.021];
+[~,~,~,~,xnom,~,~,~] = ...
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,false);
+
+% Guessed P_0
+P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
+
+load("MCStruct.mat")
+a = 0.05;
+type = "LKF";
+perturb_x0 = [0;0.075;0;-0.021];
+[bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
+    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type);
+% Plot
+figure(name = "NIS")
+plot(ebar3,'o')
+hold on
+plot(ebar6,'x')
+hold off
+
+figure(name = "NEESE")
+plot(ebar3,'o')
+hold on
+yline(NEES_bounds(1),'--')
+yline(NEES_bounds(2),'--')
+hold off
+
+
+%% Question 5 - Extended KF
+% Process data for LKF
+StatIDLA = nan(12,length(ydata)-1);
+yk = cell(length(ydata)-1,1);
+for idx = 2:length(ydata)
+    if isempty(ydata{idx})
+        % Save empty data
+        StatIDLA(:,idx-1) = nan(12,1);
+        yk{idx-1} = [];
+    else
+        % Get station id and sort
+        [satID,ord] = sort(ydata{idx}(end,:));
+        % Save station data
+        StatIDLA(satID,idx-1) = transpose(satID);
+        % Get data
+        data = ydata{idx}(1:3,ord);
+        % Vectorize and save
+        yk{idx-1} = data(:);
+    end
+end
+% Pad the data
+yk = [{[]}; yk];
+StatIDLA = [nan(12,1), StatIDLA];
+
+% EKF
+[x_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     EKF_fun(x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+% Plot the stuff
+figure(name = "State_EKF")
+tiles = tiledlayout(4,1);
+nexttile
+plot(time,x_p(1,:))
+title("$X$",Interpreter="latex")
+    
+nexttile
+plot(time,x_p(2,:))
+title("$\dot{X}$",Interpreter="latex")
+
+nexttile
+plot(time,x_p(3,:))
+title("$Y$",Interpreter="latex")
+
+nexttile
+plot(time,x_p(4,:))
+title("$\dot{Y}$",Interpreter="latex")
+
+xlabel("Time [s]")
+title(tiles,"EKF Using Given Data")
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+%% Question 6 - Implement LKF and EXF on provided measurements and compare
+
+% LKF 
+
+% ------------------------------------------------------------------------
+% EXF
+% Process data from provided data file
+StatIDLA = nan(12,length(ydata)-1);
+yk = cell(length(ydata)-1,1);
+for idx = 2:length(ydata)
+    if isempty(ydata{idx})
+        % Save empty data
+        StatIDLA(:,idx-1) = nan(12,1);
+        yk{idx-1} = [];
+    else
+        % Get station id and sort
+        [satID,ord] = sort(ydata{idx}(end,:));
+        % Save station data
+        StatIDLA(satID,idx-1) = transpose(satID);
+        % Get data
+        data = ydata{idx}(1:3,ord);
+        % Vectorize and save
+        yk{idx-1} = data(:);
+    end
+end
+% Pad the data
+yk = [{[]}; yk];
+StatIDLA = [nan(12,1), StatIDLA];
+
+% apply the EXF function
+[x_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     EKF_fun(x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+
+% Plot results 
+figure;
+for k = 1:4
+    subplot(4, 1, k);
+    p=plot(t, x_p(k,:), 'b-');
+    grid on; xlim([t(1), t(end)]);
+    xlabel('Time (sec)'); ylabel(state_labels{k});
+    addDataTips(p,t,x(k,:),idx)
+end
+sgtitle('States vs Time, Linear Approx. Dynamics Simulation')
+
+% Save figure
+figName = get(gcf,"Name");
+saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+%% End of code
+toc
