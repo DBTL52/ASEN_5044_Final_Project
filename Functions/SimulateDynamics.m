@@ -1,10 +1,12 @@
-function [x,xnl,dx,dxnl,xnom,yla,ynl,VisStatIDLA] = SimulateDynamics(X,Y,dX,dY,dx0)
+function [x,xnl,dx,dxnl,xnom,yla,ynl,VisStatIDLA] = ...
+    SimulateDynamics(X,Y,dX,dY,dx0,showPlotBool)
 % SimulateDynamics is a function that recreates a simulated set of states
 % and measurements of a satellite viewed by 12 ground stations both as a
 % nonlinear calculation and a linear approximation
 %-----------------------inputs---------------------------------------------
 %   [X;dX;Y;dY] - initial nominal state vector of the spacecraft 
 %   dx0 - initial perturbation of nominal state vector of spac
+%   showPlotBool - Boolean saying to show plots (true) or not (false)
 %-----------------------outputs--------------------------------------------
 %   below outputs are all simulated results:
 %   x - (n x time) linear approximated total state over time
@@ -88,103 +90,109 @@ for i = 1:length(t)
     clear rhoN rhoDotN phiN
 end
 yla = ynom + dy;
-yla(:,:,3) = wrapToPi(yla(:,:,3));   % keep phi in [-pi, pi] prevent angle wrap
+% keep phi in [-pi, pi] prevent angle wrap
+yla(:,:,3) = wrapToPi(yla(:,:,3));
 
 % plot
-state_labels = {'X (km)','Xdot(km/s)', 'Y (km)','Ydot(km/s)'};
-Data_labels = {'rho^{i} (km)','rhodot^{i} (km/s)', '\phi^{i} (rad)','Visible Station ID'};
-Perturb_labels = {'\deltaX (km)','\deltaXdot(km/s)', '\deltaY (km)','\deltaYdot(km/s)'};
-
-% States vs Time Full Nonlinear Dynamics
-figure;
-idx = [1,136,402,726,1098,length(t)];
-for k = 1:4
-    subplot(4, 1, k);
-    p=plot(t, xnl(k,:), 'b-');
+if showPlotBool
+    state_labels = {'X (km)','Xdot(km/s)', 'Y (km)','Ydot(km/s)'};
+    Data_labels = ...
+        {'rho^{i} (km)','rhodot^{i} (km/s)', '\phi^{i} (rad)',...
+        'Visible Station ID'};
+    Perturb_labels = ...
+        {'\deltaX (km)','\deltaXdot(km/s)', '\deltaY (km)',...
+        '\deltaYdot(km/s)'};
+    
+    % States vs Time Full Nonlinear Dynamics
+    figure;
+    idx = [1,136,402,726,1098,length(t)];
+    for k = 1:4
+        subplot(4, 1, k);
+        p=plot(t, xnl(k,:), 'b-');
+        grid on; xlim([t(1), t(end)]);
+        xlabel('Time (sec)'); ylabel(state_labels{k});
+        addDataTips(p,t,xnl(k,:),idx)
+    end
+    sgtitle('States vs Time, NonLinear Dynamics Simulation')
+    
+    % Full Nonlinear Model Data Simulation
+    figure;
+    subplot(4, 1, 1); hold on;
+    for i = 1:12
+        plot(t, ynl(i,:,1), '*');
+    end
     grid on; xlim([t(1), t(end)]);
-    xlabel('Time (sec)'); ylabel(state_labels{k});
-    addDataTips(p,t,xnl(k,:),idx)
-end
-sgtitle('States vs Time, NonLinear Dynamics Simulation')
-
-% Full Nonlinear Model Data Simulation
-figure;
-subplot(4, 1, 1); hold on;
-for i = 1:12
-    plot(t, ynl(i,:,1), '*');
-end
-grid on; xlim([t(1), t(end)]);
-xlabel('Time (sec)'); ylabel(Data_labels{1}); hold off;
-subplot(4, 1, 2); hold on;
-for i = 1:12
-    plot(t, ynl(i,:,2), 'o');
-end
-grid on; xlim([t(1), t(end)]);
-xlabel('Time (sec)'); ylabel(Data_labels{2}); hold off;
-subplot(4, 1, 3); hold on;
-for i = 1:12
-    plot(t, ynl(i,:,3), 'square');
-end
-grid on; xlim([t(1), t(end)]);
-xlabel('Time (sec)'); ylabel(Data_labels{3}); hold off;
-subplot(4, 1, 4); hold on;
-for i = 1:12
-    plot(t, VisStatIDNL(i,:), '^');
-end
-grid on; xlim([t(1), t(end)]);
-xlabel('Time (sec)'); ylabel(Data_labels{4}); hold off;
-sgtitle('Full NonLinear Model Data Simulation (Measurements)')
-
-% States vs Time, Linearized Approximate Dynamics
-figure;
-idx = [1,285,657,963,length(t)];
-for k = 1:4
-    subplot(4, 1, k);
-    p=plot(t, x(k,:), 'b-');
+    xlabel('Time (sec)'); ylabel(Data_labels{1}); hold off;
+    subplot(4, 1, 2); hold on;
+    for i = 1:12
+        plot(t, ynl(i,:,2), 'o');
+    end
     grid on; xlim([t(1), t(end)]);
-    xlabel('Time (sec)'); ylabel(state_labels{k});
-    addDataTips(p,t,x(k,:),idx)
-end
-sgtitle('States vs Time, Linear Approx. Dynamics Simulation')
-
-% Liniearized approx. perturbations vs Time
-figure;
-idx = [1,348,742,1107,length(t)];
-for k = 1:4
-    subplot(4, 1, k);
-    p=plot(t, dx(k,:), 'b-');
+    xlabel('Time (sec)'); ylabel(Data_labels{2}); hold off;
+    subplot(4, 1, 3); hold on;
+    for i = 1:12
+        plot(t, ynl(i,:,3), 'square');
+    end
     grid on; xlim([t(1), t(end)]);
-    xlabel('Time (sec)'); ylabel(Perturb_labels{k});
-    addDataTips(p,t,dx(k,:),idx)
+    xlabel('Time (sec)'); ylabel(Data_labels{3}); hold off;
+    subplot(4, 1, 4); hold on;
+    for i = 1:12
+        plot(t, VisStatIDNL(i,:), '^');
+    end
+    grid on; xlim([t(1), t(end)]);
+    xlabel('Time (sec)'); ylabel(Data_labels{4}); hold off;
+    sgtitle('Full NonLinear Model Data Simulation (Measurements)')
+    
+    % States vs Time, Linearized Approximate Dynamics
+    figure;
+    idx = [1,285,657,963,length(t)];
+    for k = 1:4
+        subplot(4, 1, k);
+        p=plot(t, x(k,:), 'b-');
+        grid on; xlim([t(1), t(end)]);
+        xlabel('Time (sec)'); ylabel(state_labels{k});
+        addDataTips(p,t,x(k,:),idx)
+    end
+    sgtitle('States vs Time, Linear Approx. Dynamics Simulation')
+    
+    % Liniearized approx. perturbations vs Time
+    figure;
+    idx = [1,348,742,1107,length(t)];
+    for k = 1:4
+        subplot(4, 1, k);
+        p=plot(t, dx(k,:), 'b-');
+        grid on; xlim([t(1), t(end)]);
+        xlabel('Time (sec)'); ylabel(Perturb_labels{k});
+        addDataTips(p,t,dx(k,:),idx)
+    end
+    sgtitle('Linear Approx. Perturbations vs Time')
+    
+    % Approximate Linearized Model Data Simulation
+    figure;
+    subplot(4, 1, 1); hold on;
+    for i = 1:12
+        plot(t, yla(i,:,1), '*');
+    end
+    grid on; xlim([t(1), t(end)]);
+    xlabel('Time (sec)'); ylabel(Data_labels{1}); hold off;
+    subplot(4, 1, 2); hold on;
+    for i = 1:12
+        plot(t, yla(i,:,2), 'o');
+    end
+    grid on; xlim([t(1), t(end)]);
+    xlabel('Time (sec)'); ylabel(Data_labels{2}); hold off;
+    subplot(4, 1, 3); hold on;
+    for i = 1:12
+        plot(t, yla(i,:,3), 'square');
+    end
+    grid on; xlim([t(1), t(end)]);
+    xlabel('Time (sec)'); ylabel(Data_labels{3}); hold off;
+    subplot(4, 1, 4); hold on;
+    for i = 1:12
+        plot(t, VisStatIDLA(i,:), '^');
+    end
+    grid on; xlim([t(1), t(end)]);
+    xlabel('Time (sec)'); ylabel(Data_labels{4}); hold off;
+    sgtitle('Approximate Linearized Model Data Simulation (Measurements)')
 end
-sgtitle('Linear Approx. Perturbations vs Time')
-
-% Approximate Linearized Model Data Simulation
-figure;
-subplot(4, 1, 1); hold on;
-for i = 1:12
-    plot(t, yla(i,:,1), '*');
-end
-grid on; xlim([t(1), t(end)]);
-xlabel('Time (sec)'); ylabel(Data_labels{1}); hold off;
-subplot(4, 1, 2); hold on;
-for i = 1:12
-    plot(t, yla(i,:,2), 'o');
-end
-grid on; xlim([t(1), t(end)]);
-xlabel('Time (sec)'); ylabel(Data_labels{2}); hold off;
-subplot(4, 1, 3); hold on;
-for i = 1:12
-    plot(t, yla(i,:,3), 'square');
-end
-grid on; xlim([t(1), t(end)]);
-xlabel('Time (sec)'); ylabel(Data_labels{3}); hold off;
-subplot(4, 1, 4); hold on;
-for i = 1:12
-    plot(t, VisStatIDLA(i,:), '^');
-end
-grid on; xlim([t(1), t(end)]);
-xlabel('Time (sec)'); ylabel(Data_labels{4}); hold off;
-sgtitle('Approximate Linearized Model Data Simulation (Measurements)')
-
 end
