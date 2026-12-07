@@ -170,7 +170,7 @@ title(tiles,"LKF Residuals Using Given Data")
 figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
-%% - NIS -
+%% - NEES/NIS -
 % Load in Monte Carlo data
 load("MCStruct.mat")
 
@@ -191,21 +191,15 @@ perturb_x0 = zeros(4,1);
 [bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
     NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type);
 % Plot
-figure(name="NIS3")
-plot(ebar3,'o'); hold on
-plot(bounds(1,:),'r--'); plot(bounds(2,:),'r--'); hold off
+plotNIS_NEES(bounds,ebar3,ebar6,NEES_ebar,NEES_bounds,time,type,"$Q_{true}$")
 
-figure(name="NIS6")
-plot(ebar6,'x'); hold on
-plot(bounds(3,:),'r--'); plot(bounds(4,:),'r--'); hold off
-
-figure(name = "NEESE")
-plot(NEES_ebar,'o')
-hold on
-yline(NEES_bounds(1),'k--')
-yline(NEES_bounds(2),'k--')
-hold off
-
+%% Tuning
+%Testing Smaller Q
+Qtest = Qtrue .* 0.1;
+load("MCStruct0p1.mat")
+[bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
+    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtest,Rtrue,type);
+plotNIS_NEES(bounds,ebar3,ebar6,NEES_ebar,NEES_bounds,time, type,"$0.1 \cdot Q$")
 
 %% Question 5 - Extended KF
 %% Extended KF
@@ -261,6 +255,38 @@ title(tiles,"EKF Using Given Data")
 % Save figure
 figName = get(gcf,"Name");
 saveas(gcf, pwd + "\Figures\" + figName + ".png")
+
+%% - NEES/NIS -
+% Load in Monte Carlo data
+load("MCStruct.mat")
+
+% Run sim
+dx0 = [0;0.075;0;-0.021];
+[~,~,~,~,xnom,~,~,~] = ...
+    SimulateDynamics(X_0,Y_0,dX_0,dY_0,dx0,false);
+
+% Guessed P_0 from Monte Carlo
+P_0 = MCStruct.it1.P_0;
+
+% Givens and such
+a = 0.05;
+type = "EKF";
+perturb_x0 = zeros(4,1);
+
+% Run NIS and NEES
+[bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
+    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtrue,Rtrue,type);
+% Plot
+plotNIS_NEES(bounds,ebar3,ebar6,NEES_ebar,NEES_bounds,time,type,"$Q_{true}$")
+
+%% Tuning
+%Testing Much Larger Q
+Qtest = Qtrue .* 1.1;
+load("MCStruct0p1.mat")
+[bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
+    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtest,Rtrue,type);
+plotNIS_NEES(bounds,ebar3,ebar6,NEES_ebar,NEES_bounds,time, type,"$1.1 \cdot Q$")
+
 
 %% Question 6 - Implement LKF and EXF on provided measurements and compare
 % Process data from provided data file

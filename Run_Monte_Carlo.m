@@ -8,6 +8,17 @@ tic
 set(groot,'DefaultAxesYLimitMethod','padded')
 set(groot,'DefaultAxesXLimitMethod','padded')
 
+%% Struct Name Prompt
+name = input("Name of Structure as a string (type N/A if you want this to be truth data): ");
+if name == "N/A"
+    name = "MCStruct";
+    mult = 1;
+elseif name == "stop"
+    error("Halted MC iterations")
+else
+    mult = input("Enter the multiplier you would like on Qtrue: ");
+end
+
 %% User Booleans
 % Add functions and data path
 addpath("Functions")
@@ -43,11 +54,12 @@ yk = threeD2Cell(yla);
 clear MCStruct;
 maxt = time(end);
 N = 100; %Number of MonteCarlo iterations
+Q = Qtrue .* mult;
 for i = 1:N
     disp("MC Iteration " + i)
     x0 = chol(P_0,'lower')*randn([4,1]);
     x0_nom = [r_0;0;0;sqrt(mu/r_0)];
-    [t,X,meas,vis] = MonteCarloSim(x0+x0_nom,maxt,Delta_t,Qtrue,Rtrue,mu);
+    [t,X,meas,vis] = MonteCarloSim(x0+x0_nom,maxt,Delta_t,Q,Rtrue,mu);
     %Saving Data in a Structure
     MCStruct.("it"+i).time = t;
     MCStruct.("it"+i).X = X;
@@ -55,7 +67,7 @@ for i = 1:N
     MCStruct.("it"+i).vis=vis;
     MCStruct.("it"+i).P_0=P_0;
 end
-save("MCStruct.mat",'MCStruct')
+save(name + ".mat",'MCStruct')
 
 %% Plotting MC comparison
 tsamp = [11,101,501,1201];

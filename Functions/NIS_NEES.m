@@ -54,7 +54,11 @@ for i = 1:N
         stateTrue(:,idx) = sim.X{idx};
     end
     %Inputting into KF
-    [x_p,~,P_vec,~,S_k,e_y,~] = KF(xnom,perturb_x0,yk,dt,P_0,Q,R,StatIDLA);
+    if type == "LKF"
+        [x_p,~,P_vec,~,S_k,e_y,~] = KF(xnom,perturb_x0,yk,dt,P_0,Q,R,StatIDLA);
+    elseif type == "EKF"
+        [x_p,~,P_vec,~,S_k,e_y,~] = KF(xnom(:,1),yk,dt,P_0,Q,R,StatIDLA);
+    end
 
     % Get epsilon x
     if matches(type,"LKF")
