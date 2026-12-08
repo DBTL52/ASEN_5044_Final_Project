@@ -102,7 +102,7 @@ P_0 = diag([10^2, 0.1^2, 10^2, 0.1^2]);
 [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
      LKF_fun(xnom,[0;0;0;0],yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
 
-% Plot the LKF using Simulated Data
+% Plot the LKF using Given Data
 x_p = xnom + dx_p;
 figure(name = "State")
 tiles = tiledlayout(4,1);
@@ -195,15 +195,90 @@ plotNIS_NEES(bounds,ebar3,ebar6,NEES_ebar,NEES_bounds,time,type,"$Q_{true}$")
 
 %% Tuning
 %Testing Smaller Q
-Qtest = Qtrue .* 0.1;
+QLKF = Qtrue .* 0.1;
 load("MCStruct0p1.mat")
 [bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
-    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtest,Rtrue,type);
+    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,QLKF,Rtrue,type);
 plotNIS_NEES(bounds,ebar3,ebar6,NEES_ebar,NEES_bounds,time, type,"$0.1 \cdot Q$")
 
+%% final plots of simulated data for LKF
+% Process Data
+SimData = MCStruct.it1.meas;
+SimVis  = MCStruct.it1.vis;
+SimRawState = reshape([MCStruct.it1.X{:}], 4, []);
+nT  = numel(SimData);
+StatIDLA = nan(12,nT);
+yk = cell(nT,1);
+statNums = 1:12;                  % Station numbers 
+for idx = 1:nT
+    if isempty(SimData{idx})
+        % Save empty data
+        StatIDLA(:,idx) = nan(12,1);
+        yk{idx} = [];
+    else
+        % Get station id and sort
+        satID = statNums(SimVis{idx});
+        % Save station data
+        StatIDLA(satID,idx) = transpose(satID);
+        % Save data as a column vector
+        if ~iscolumn(SimData{idx})
+            yk{idx} = transpose(SimData{idx});
+        else
+            yk{idx} = SimData{idx};
+        end
+    end
+end
+
+
+% Call LKF
+[dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     LKF_fun(xnom,[0;0;0;0],yk,Delta_t,MCStruct.it1.P_0,QLKF,Rtrue,StatIDLA);
+
+% Plot the LKF using Given Data
+x_pLKF = xnom + dx_p;
+upperLKF = x_pLKF + (2 * sigma);
+lowerLKF = x_pLKF - (2 * sigma);
+
+% Plot results 
+figure(Name = "LKF-State_Q4-1")
+t = tiledlayout(4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+for k = 1:4
+    nexttile; hold on;
+    p1 = plot(time, x_pLKF(k,:), 'b-');
+    p2 = plot(time, upperLKF(k,:), 'k--');
+    plot(time, lowerLKF(k,:), 'k--'); % Excluded from legend so 'k--' isn't listed twice
+    p3 = plot(time, SimRawState(k,:), 'r:');
+    grid on; xlim([time(1), time(end)]);
+    ylabel(state_labels{k}, Interpreter="latex");
+    if k == 4
+        xlabel('Time (sec)');
+    end
+    hold off;
+end
+title(t, 'States vs Time, LKF - Simulated Data')
+lgd = legend([p1, p2, p3], {'LKF Estimate', '± 2 Sigma Bounds', 'Nonlinear Dynamics'}, ...
+    'Orientation', 'horizontal');
+lgd.Layout.Tile = 'south';
+figName = get(gcf, "Name");
+saveas(gcf, fullfile(pwd, "Figures", figName + ".png"))
+% Plot results 
+figure(Name = "LKF-State_Q4-2")
+t = tiledlayout(4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+for k = 1:4
+    nexttile; hold on;
+    p1 = plot(time, x_pLKF(k,:)-SimRawState(k,:), 'b-');
+    grid on; xlim([time(1), time(end)]);
+    ylabel(state_labels{k}, Interpreter="latex");
+    if k == 4
+        xlabel('Time (sec)');
+    end
+    hold off;
+end
+title(t, 'States vs Time, LKF - Simulated Data Comparison to Nonlinear')
+figName = get(gcf, "Name");
+saveas(gcf, fullfile(pwd, "Figures", figName + ".png"))
 %% Question 5 - Extended KF
-%% Extended KF
-% Process data for LKF
+% Re-Process data 
 StatIDLA = nan(12,length(ydata)-1);
 yk = cell(length(ydata)-1,1);
 for idx = 2:length(ydata)
@@ -281,12 +356,84 @@ plotNIS_NEES(bounds,ebar3,ebar6,NEES_ebar,NEES_bounds,time,type,"$Q_{true}$")
 
 %% Tuning
 %Testing Much Larger Q
-Qtest = Qtrue .* 1.1;
+QEKF = Qtrue .* 1.1;
 load("MCStruct0p1.mat")
 [bounds,ebar3,ebar6,NEES_ebar,NEES_bounds] = ...
-    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,Qtest,Rtrue,type);
+    NIS_NEES(MCStruct,perturb_x0,xnom,P_0,a,QEKF,Rtrue,type);
 plotNIS_NEES(bounds,ebar3,ebar6,NEES_ebar,NEES_bounds,time, type,"$1.1 \cdot Q$")
 
+%% final plots of simulated data for EKF
+% Process Data
+SimData = MCStruct.it1.meas;
+SimVis  = MCStruct.it1.vis;
+SimRawState = reshape([MCStruct.it1.X{:}], 4, []);
+nT  = numel(SimData);
+StatIDLA = nan(12,nT);
+yk = cell(nT,1);
+statNums = 1:12;                  % Station numbers 
+for idx = 1:nT
+    if isempty(SimData{idx})
+        % Save empty data
+        StatIDLA(:,idx) = nan(12,1);
+        yk{idx} = [];
+    else
+        % Get station id and sort
+        satID = statNums(SimVis{idx});
+        % Save station data
+        StatIDLA(satID,idx) = transpose(satID);
+        % Save data as a column vector
+        if ~iscolumn(SimData{idx})
+            yk{idx} = transpose(SimData{idx});
+        else
+            yk{idx} = SimData{idx};
+        end
+    end
+end
+
+% Call EKF
+[x_pEKF,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
+     EKF_fun(x0,yk,Delta_t,MCStruct.it1.P_0,QLKF,Rtrue,StatIDLA);
+upperEKF = x_pEKF + (2 * sigma);
+lowerEKF = x_pEKF - (2 * sigma);
+
+% Plot results 
+figure(Name = "EKF-State_Q5-1")
+t = tiledlayout(4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+for k = 1:4
+    nexttile; hold on;
+    p1 = plot(time, x_pEKF(k,:), 'b-');
+    p2 = plot(time, upperEKF(k,:), 'k--');
+    plot(time, lowerEKF(k,:), 'k--'); % Excluded from legend so 'k--' isn't listed twice
+    p3 = plot(time, SimRawState(k,:), 'r:');
+    grid on; xlim([time(1), time(end)]);
+    ylabel(state_labels{k}, Interpreter="latex");
+    if k == 4
+        xlabel('Time (sec)');
+    end
+    hold off;
+end
+title(t, 'States vs Time, EKF - Simulated Data')
+lgd = legend([p1, p2, p3], {'EKF Estimate', '± 2 Sigma Bounds', 'Nonlinear Dynamics'}, ...
+    'Orientation', 'horizontal');
+lgd.Layout.Tile = 'south';
+figName = get(gcf, "Name");
+saveas(gcf, fullfile(pwd, "Figures", figName + ".png"))
+% Plot results 
+figure(Name = "EKF-State_Q4-2")
+t = tiledlayout(4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+for k = 1:4
+    nexttile; hold on;
+    p1 = plot(time, x_pEKF(k,:)-SimRawState(k,:), 'b-');
+    grid on; xlim([time(1), time(end)]);
+    ylabel(state_labels{k}, Interpreter="latex");
+    if k == 4
+        xlabel('Time (sec)');
+    end
+    hold off;
+end
+title(t, 'States vs Time, EKF - Simulated Data Comparison to Nonlinear')
+figName = get(gcf, "Name");
+saveas(gcf, fullfile(pwd, "Figures", figName + ".png"))
 
 %% Question 6 - Implement LKF and EXF on provided measurements and compare
 % Process data from provided data file
@@ -315,7 +462,7 @@ StatIDLA = [nan(12,1), StatIDLA];
 %-------------------------------------------------------------------------
 % LKF 
 [dx_p,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
-     LKF_fun(xnom,[0;0;0;0],yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+     LKF_fun(xnom,[0;0;0;0],yk,Delta_t,P_0,QLKF,Rtrue,StatIDLA);
 
 x_pLKF =xnom+dx_p;
 upperLKF = x_pLKF + (2 * sigma);
@@ -340,9 +487,9 @@ saveas(gcf, pwd + "\Figures\" + figName + ".png")
 
 
 % ------------------------------------------------------------------------
-% EXF
+% EKF
 [x_pEKF,sigma,P_p_vec,K_cell,S_cell,e_cell,time] = ...
-     EKF_fun(x0,yk,Delta_t,P_0,Qtrue,Rtrue,StatIDLA);
+     EKF_fun(x0,yk,Delta_t,P_0,QEKF,Rtrue,StatIDLA);
 
 upperEKF = x_pEKF + (2 * sigma);
 lowerEKF = x_pEKF - (2 * sigma);
