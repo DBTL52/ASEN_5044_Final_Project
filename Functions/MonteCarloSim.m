@@ -60,25 +60,37 @@ x(4);
 %Loop over full time
 opts = odeset('RelTol', 1e-12); % Set ODE45 options
 for i = 2:length(t_span)
+    % ODE 45 call
     [~,xnl] = ode45(@(t,x) xdot(x,u),[t_span(i-1) t_span(i)],X0,opts);
-    xEnd = xnl(end,:)';
-    tsim{i} = t_span(i);   xsim{i} = xEnd;
 
-    ids = statIDFun(xEnd,t_span(i));   ids = ids(~isnan(ids));
-    vis = false(1,12);   vis(ids) = true;
+    % Pull out the end state
+    xEnd = xnl(end,:)';
+
+    % Save relavant data
+    tsim{i} = t_span(i);   
+    xsim{i} = xEnd;
+
+    % Make measurements
+    ids = statIDFun(xEnd,t_span(i));   
+    ids = ids(~isnan(ids));
+    vis = false(1,12);   
+    vis(ids) = true;
+
+    % If no stations are visible
     if isempty(ids)
         y = [];
     else
         y = nomMeas(xEnd,t_span(i),ids); % [rho;rhodot;phi], station-major
         v = Sr*randn(3,numel(ids));
-        %v = zeros(3,numel(ids));
         y = y + v(:);
         y(3:3:end) = wrapToPi(y(3:3:end));
     end
-    meassim{i} = y;   vissim{i} = vis;
+
+    % Save measurements
+    meassim{i} = y;   
+    vissim{i} = vis;
 
     u  = Sq*randn(2,1);
-    %u = zeros(2,1);
     X0 = xEnd;
 end
 
